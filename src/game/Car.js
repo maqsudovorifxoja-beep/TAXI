@@ -1178,10 +1178,14 @@ export class Car {
   // =========================================================================
   // AUTHENTIC UZBEKISTAN LICENSE PLATES ("01 | 777 AMG" / "01 | 003 ECO")
   // =========================================================================
-  buildLicensePlate(text = '110 O', z, y, isFront, isEV = false) {
+  buildLicensePlate(text = null, z, y, isFront, isEV = false) {
     const plateGroup = new THREE.Group();
     plateGroup.position.set(0, y, z);
     if (!isFront) plateGroup.rotation.y = Math.PI;
+
+    const customReg = typeof localStorage !== 'undefined' ? (localStorage.getItem('taxi_car_plate_reg') || '01') : '01';
+    const customNum = typeof localStorage !== 'undefined' ? (localStorage.getItem('taxi_car_plate_num') || '777 AAA') : '777 AAA';
+    const numToRender = text && text !== '110 O' ? text : customNum;
 
     // High-resolution canvas texture for Uzbekistan License Plate
     const canvas = document.createElement('canvas');
@@ -1203,7 +1207,7 @@ export class Car {
     ctx.font = '900 76px "Inter", "Helvetica Neue", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('01', 58, 64);
+    ctx.fillText(customReg, 58, 64);
 
     // Divider line
     ctx.strokeStyle = '#2b2d33';
@@ -1213,9 +1217,10 @@ export class Car {
     ctx.lineTo(110, 120);
     ctx.stroke();
 
-    // Main License Plate Number: "110 O" (011100)
-    ctx.font = '900 84px "Inter", "Helvetica Neue", sans-serif';
-    ctx.fillText(text || '110 O', 285, 64);
+    // Main License Plate Number
+    const fontSize = numToRender.length > 7 ? 68 : 84;
+    ctx.font = `900 ${fontSize}px "Inter", "Helvetica Neue", sans-serif`;
+    ctx.fillText(numToRender, 285, 64);
 
     // Right Side: Uzbekistan Flag + "UZ"
     ctx.fillStyle = '#1eb1e7';
