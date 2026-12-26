@@ -650,9 +650,11 @@ attribute vec3 aAnim;
           <p class="muted">Yo‘lovchilarga keskin tormoz va burilish, tezlik, urilish, qizil chiroq yoqmaydi. Reyting yuqori bo‘lsa, buyurtmalar tezroq keladi.</p>`}}}};function Xo(e){return e.road.name}function Zo(e){return`${Math.floor(e/60)}:${String(Math.floor(e%60)).padStart(2,`0`)}`}function Qo(e){return`${String(Math.floor(e)).padStart(2,`0`)}:${String(Math.floor(e%1*60)).padStart(2,`0`)}`}var $o=e=>document.getElementById(e),es=()=>new Promise(e=>requestAnimationFrame(()=>e(null))),ts=1/60,ns=1/120,rs=[7.2,13,18.9,22.5],is=3,as={throttle:0,brake:0,steer:0,handbrake:!0},os=Object.values([Ae,je,Me,z,Ne,Pe,Fe]);
 function createDriverMesh(){
   let root=new m,
-  mSkin=new d({color:`#c99772`,roughness:.6}),
-  mJacket=new d({color:`#1c385c`,roughness:.7}),
-  mPants=new d({color:`#181b20`,roughness:.8}),
+  savedOutfit=null;
+  try{savedOutfit=JSON.parse(localStorage.getItem('taxi_outfit')||'null')}catch{}
+  let mSkin=new d({color:`#c99772`,roughness:.6}),
+  mJacket=new d({color:savedOutfit?.jacket||`#1c385c`,roughness:.65}),
+  mPants=new d({color:savedOutfit?.pants||`#181b20`,roughness:.8}),
   mShoes=new d({color:`#111111`,roughness:.9}),
   mHair=new d({color:`#151210`,roughness:.9});
   let torso=new x(new ae(.42,.58,.24),mJacket);torso.position.y=1.15;torso.castShadow=!0;root.add(torso);
@@ -662,7 +664,7 @@ function createDriverMesh(){
   let armR=new m;armR.position.set(-.28,1.4,0);let armRMesh=new x(new ae(.11,.48,.12),mJacket);armRMesh.position.y=-.22;armR.add(armRMesh);root.add(armR);
   let legL=new m;legL.position.set(.13,.86,0);let legLMesh=new x(new ae(.15,.76,.16),mPants);legLMesh.position.y=-.38;let shoeL=new x(new ae(.15,.1,.24),mShoes);shoeL.position.set(0,-.76,.04);legL.add(legLMesh,shoeL);root.add(legL);
   let legR=new m;legR.position.set(-.13,.86,0);let legRMesh=new x(new ae(.15,.76,.16),mPants);legRMesh.position.y=-.38;let shoeR=new x(new ae(.15,.1,.24),mShoes);shoeR.position.set(0,-.76,.04);legR.add(legRMesh,shoeR);root.add(legR);
-  return{root,armL,armR,legL,legR};
+  return{root,armL,armR,legL,legR,mJacket,mPants};
 }
 
 var Skyways = {
@@ -785,7 +787,422 @@ var PLATE_PRESETS=[
 function setCarPlate(e,t){let n=(e||'01').trim().toUpperCase().slice(0,3),r=(t||'777 AAA').trim().toUpperCase().slice(0,10);try{localStorage.setItem('taxi_car_plate_reg',n),localStorage.setItem('taxi_car_plate_num',r)}catch{}if(typeof f!=='undefined'&&f)f.plateRegion=n,f.plateNumber=r,Ca(f);if(typeof j!=='undefined'&&j?.profile)j.profile.plateRegion=n,j.profile.plateNumber=r,j.save();if(typeof h!=='undefined'&&h?.model)h.model.updatePlate(n,r);let i=document.getElementById('pc-badge-reg'),a=document.getElementById('pc-badge-num');return i&&(i.textContent=n),a&&(a.textContent=r),{reg:n,num:r}}
 function openPlateCustomizer(e){let t=getCarPlate(),n=Q('div','plate-customizer-panel'),r=Q('p','set-note','O‘zingiz yoqtirgan davlat raqamini tanlang yoki kiriting. Yangi nomer darhol 3D mashinaning oldi va orqa qismiga o‘rnatiladi.');n.append(r);let i=Q('div','uz-plate-large'),a=Q('div','reg-box',t.reg),o=Q('div','num-box',t.num),s=Q('div','uz-box'),c=Q('div','flag-large'),l=Q('span','uz-txt-large','UZ');s.append(c,l),i.append(a,o,s),n.append(i);let u=(e,t)=>{a.textContent=(e||'01').toUpperCase(),o.textContent=(t||'777 AAA').toUpperCase()},d=Q('div','plate-form-grid'),p=Q('div','plate-input-group'),m=Q('label','','Hudud kodi:'),g=Q('select','plate-select');UZ_REGIONS.forEach(e=>{let n=document.createElement('option');n.value=e.code,n.textContent=`${e.code} — ${e.name}`,e.code===t.reg&&(n.selected=!0),g.append(n)}),p.append(m,g);let _=Q('div','plate-input-group'),v=Q('label','','Nomer va harflar:'),y=Q('input','plate-text-input');y.type='text',y.value=t.num,y.maxLength=10,y.placeholder='777 AAA',_.append(v,y),d.append(p,_),n.append(d),g.addEventListener('change',()=>{u(g.value,y.value)}),y.addEventListener('input',()=>{y.value=y.value.toUpperCase(),u(g.value,y.value)});let b=Q('div','plate-presets-wrap'),S=Q('h4','plate-presets-title','⭐ Mashhur va VIP nomerlar (Bitta bosishda):'),C=Q('div','plate-chips-row');PLATE_PRESETS.forEach(e=>{let t=Q('button','plate-chip-btn');t.type='button',t.innerHTML=`<span class="chip-reg">${e.reg}</span> <b class="chip-num">${e.num}</b> <small class="chip-lbl">${e.label}</small>`,t.addEventListener('click',()=>{g.value=e.reg,y.value=e.num,u(e.reg,e.num),C.querySelectorAll('.plate-chip-btn').forEach(e=>e.classList.remove('active')),t.classList.add('active')}),C.append(t)}),b.append(S,C),n.append(b);let w=Q('div','plate-actions'),te=Q('button','btn primary btn-plate-save');te.type='button',te.innerHTML='🚗 Saqlash va O‘rnatish',te.addEventListener('click',()=>{let t=g.value.trim().toUpperCase()||'01',n=y.value.trim().toUpperCase()||'777 AAA';setCarPlate(t,n);try{localStorage.setItem('taxi_plate_welcomed','1')}catch{}typeof Z==='function'&&Z(`🎉 Davlat raqami o‘rnatildi: ${t} ${n}`,3000),Ra(),e?.()});let T=Q('button','btn ghost-btn');T.type='button',T.textContent='Bekor qilish',T.addEventListener('click',()=>{Ra(),e?.()}),w.append(T,te),n.append(w),La('Davlat raqamini o‘zgartirish',n,e)}
 
-async function ss(){let e=ft(rt[Sa().car]),t=Lr();ka(.05,`Fizika dvigateli ishga tushmoqda…`),await Le(),await es();let n=new re,r=new ee(62,innerWidth/innerHeight,.1,6e3),i;try{i=new We($o(`app`),n,r)}catch{$o(`loading`).hidden=!0,$o(`webgl-error`).hidden=!1;return}wn(i.renderer.capabilities.getMaxAnisotropy()),ka(.2,`Yo‘l tarmog‘i chizilmoqda…`),await es();let a=$n(),o=nr(a);n.add(o.group),ka(.45,`Shahar qurilmoqda…`),await es();let s=Xa(a);n.add(s.group);let l=or(a,s.footprints);n.add(l.group),ka(.75,`Cobalt garajdan chiqmoqda…`);let u;try{await e,u=await t}catch(e){throw ka(.75,`Mashina modellari yuklanmadi (models/*.glb)`),e}await es();let d=new gr(n,i,l.materials),f=Sa(),p=ga();Ta(p),f.graphicsAuto&&Object.assign(f,_a(p));let m={x:5.75,z:210,yaw:Math.PI},h=new hn(m.x,m.z,m.yaw,rt[f.car]);h.automatic=f.automatic,h.turbo=f.turbo,n.add(h.model.root);let g=new fi(n,h),_=new gi,v=new Ii(_),y=new ua(a,l.footprints),b=new Ke(i.renderer.domElement),x=new Ze(r),S=new yn(i.renderer,n);try{OnlineTaxiMP.init(n)}catch(e){console.warn("MP init error",e)};try{Skyways.init(n)}catch(e){console.warn("Skyways init error",e)}x.mode=`cinematic`;let C=new B.EventQueue(!0),w=xr(a),te=new Tr(a,w,n),T=new oi(n,w,te,u),ne=new so(a,w,te,n);T.pedBlock=(e,t)=>ne.crossingBusy(e,t);let E=new _o(w),D=new bo(a,w,te,n),O=new mo(n,o.materials),k=()=>{let e=$o(`flash`);e.classList.remove(`on`),e.offsetWidth,e.classList.add(`on`)},ie=()=>{},j=new zo({net:a,router:E,peds:ne,car:h,stations:s,scene:n,toast:Z,sound:e=>e===`pump`?void 0:_.chime(e),place:(e,t,n)=>{h.reset(e,t,n),D.forget()},openGarage:()=>ie(),hour:()=>F,rain:()=>O.rain}),M=new Yo(j),N=()=>{j.reset(),me(f),Z(`Karyera qaytadan boshlandi`,2e3),R===`menu`&&ve()};M.onTow=()=>j.tow(),D.onViolation=e=>{j.onViolation(e),e.kind===`speed`&&j.finesOn&&k()},ne.onHit=(e,t)=>{_.impact(Math.min(1.6,t/9),`person`),j.onPedestrianHit(t)},ne.onZebra=()=>j.onZebra();let ae=[],oe=-1,P=0,se=new L;T.onHonk=(e,t,n,i)=>{let a=e-r.position.x,o=t-r.position.z,s=Math.hypot(a,o)||1;r.getWorldDirection(se);let c=(a*-se.z+o*se.x)/s/Math.hypot(se.x,se.z),l=Math.min(1,14/(s+6));f.aiVoice!==`off`&&(f.aiVoice===`horn`||!_.voice(l,c*.8))&&_.honk(l,c*.8,n,i)};let ce=new L,le=()=>{let e=h.body.translation(),t=h.body.linvel();return{x:e.x,z:e.z,vx:t.x,vz:t.z}},F=18.9;d.setHour(F);let ue=0,I=null,de=null,fe=0,pe=!1,me=e=>{fe=e.maxFps,pe=e.dayCycle,i.setQuality(e.quality,d.sun,e.resolution),l.trees.setQuality(e.quality),T.setQuality(e.quality),_.volumes={master:e.master,engine:e.engine,radio:e.radio,sfx:e.sfx},_.applyVolumes(),h.automatic=e.automatic,rt[e.car]!==h.spec&&he(),h.turbo=e.turbo&&j.profile.upgrades.turbo&&h.spec.turboKit,_.cylinders=h.spec.cylinders,ne.setDensity(e.pedestrians),O.setMode(e.weather),j.finesOn=e.fines,h.model.setTint(e.tint),h.model.setPaint(e.carColor),T.setDensity(e.traffic),y.showFps=e.showFps,$o(`fps`).hidden=!e.showFps},he=async()=>{let e=rt[f.car];await ft(e),rt[f.car]===e&&h.spec!==e&&(h.setSpec(e),h.updatePlate?.(getCarPlate().reg,getCarPlate().num),g.attach(),j.replayDents(),me(f),Z(`🚗 ${e.name}`,1800))};me(f);let ge={low:`past`,medium:`o‘rta`,high:`yuqori`},_e=new ya(_a(p),(e,t)=>{Object.assign(f,e),Ca(f),me(f);let n=e.quality?`sifat ${ge[e.quality]}`:e.resolution?`tiniqlik ${Math.round(e.resolution*100)}%`:`transport va piyodalar kamaytirildi`;Z(t===`down`?`⚙ FPS past — grafika moslandi: ${n}`:`⚙ Kompyuter bemalol tortyapti — ${n}`,2600)},()=>f);ka(.92,`Shaderlar tayyorlanmoqda…`),await es(),h.updateVisual(1,0,0),x.update(.016,h,b.look),i.renderer.compile(n,r),ka(1,`Tayyor`),await es(),$o(`loading`).hidden=!0;let R=`menu`,ve=()=>{R=`menu`,j.save();let e=j.profile,t=Math.round((1-h.damage)*100);let curPl=getCarPlate();$o(`menu-profile`).innerHTML=`
+
+var ShopsManager = {
+  shops: [],
+  nearShop: null,
+  insideShop: null,
+  cooldown: 0,
+  speedBoostTimer: 0,
+  promptEl: null,
+  ctx: null,
+  initialized: false,
+  CATALOG: [
+    {
+      id: 'supermarket',
+      title: '🛒 BARAKA SUPERMARKET',
+      short: 'SUPERMARKET',
+      road: 'Bunyodkor shoh ko‘chasi',
+      at: 0.28,
+      side: 1,
+      accent: 0x10b981,
+      accentHex: '#10b981',
+      wallHex: '#f1f5f9',
+      items: [
+        { id: 'coffee', name: '☕ Issiq Qahva', desc: 'Tez yugurish va tetiklik (60 soniya)', price: 25000, type: 'energy', duration: 60 },
+        { id: 'energy', name: '⚡ Flash Energetik', desc: 'Super-yugurish tezligi 1.6x (120 soniya)', price: 45000, type: 'energy', duration: 120 },
+        { id: 'water', name: '💧 Chortoq Suv', desc: 'Yengil salqinlik va +0.02 reyting', price: 15000, type: 'rating', val: 0.02 },
+        { id: 'snack', name: '🍫 Shokolad & Snack', desc: 'Yo‘l uchun mazali taom (+0.03 reyting)', price: 35000, type: 'rating', val: 0.03 }
+      ]
+    },
+    {
+      id: 'burger',
+      title: '🍔 CHORSU BURGER & KAFE',
+      short: 'BURGER KAFE',
+      road: 'Bunyodkor shoh ko‘chasi',
+      at: 0.44,
+      side: -1,
+      accent: 0xf59e0b,
+      accentHex: '#f59e0b',
+      wallHex: '#fef3c7',
+      items: [
+        { id: 'lavash', name: '🌯 Toshkent Lavash', desc: 'To‘yimli taom · +0.05 reyting & energiya', price: 45000, type: 'combo', val: 0.05, duration: 60 },
+        { id: 'burger', name: '🍔 Double Cheeseburger', desc: 'Maxsus burger · +0.07 reyting & energiya', price: 65000, type: 'combo', val: 0.07, duration: 90 },
+        { id: 'tea', name: '🍵 Ko‘k Choy', desc: 'Milliy choy · +0.02 reyting', price: 10000, type: 'rating', val: 0.02 }
+      ]
+    },
+    {
+      id: 'moda',
+      title: '👔 TASHKENT MODA',
+      short: 'KIYIM DO‘KONI',
+      road: 'Amir Temur shoh ko‘chasi',
+      at: 0.28,
+      side: 1,
+      accent: 0xec4899,
+      accentHex: '#ec4899',
+      wallHex: '#fdf2f8',
+      items: [
+        { id: 'suit_black', name: '🖤 Qora Klassik Kostyum', desc: 'Qora pidjak va shim (3D qahramon kiyimi)', price: 350000, type: 'outfit', jacket: '#111827', pants: '#0f172a' },
+        { id: 'suit_white', name: '🤍 Oq VIP Pidjak', desc: 'Oq hashamatli kostyum', price: 550000, type: 'outfit', jacket: '#f8fafc', pants: '#1e293b' },
+        { id: 'taxi_jacket', name: '🚕 Taksi Sariq Kurtka', desc: 'Rasmiy yorqin taksi kurtkasi', price: 180000, type: 'outfit', jacket: '#eab308', pants: '#1e293b' },
+        { id: 'sport_red', name: '🔥 Sportivniy Qizil', desc: 'Qizil sport kostyumi', price: 250000, type: 'outfit', jacket: '#dc2626', pants: '#18181b' },
+        { id: 'default_blue', name: '💙 Oddiy Ko‘k Kurtka', desc: 'Asl haydovchi kurtkasi', price: 0, type: 'outfit', jacket: '#1c385c', pants: '#181b20' }
+      ]
+    },
+    {
+      id: 'tuning',
+      title: '🔧 AVTO-TUNING & EHTIYOT',
+      short: 'AVTO DO‘KON',
+      road: 'Mirzo Ulug‘bek shoh ko‘chasi',
+      at: 0.30,
+      side: 1,
+      accent: 0x38bdf8,
+      accentHex: '#38bdf8',
+      wallHex: '#e2e8f0',
+      items: [
+        { id: 'repair', name: '🔧 Tez Ta’mirlash To‘plami', desc: 'Mashina kuzovini 100% tiklaydi', price: 200000, type: 'repair' },
+        { id: 'fuel', name: '⛽ Portativ Metan Balloni', desc: 'Mashina bakini 100% to‘ldiradi', price: 150000, type: 'fuel' },
+        { id: 'nitro', name: '🚀 Nitro Boost Zaryadi', desc: 'Dvigatelga kuchli nitro quvvati beradi', price: 300000, type: 'nitro' }
+      ]
+    },
+    {
+      id: 'texno',
+      title: '📱 MALIKA TEXNO-DO‘KON',
+      short: 'TEXNO DO‘KON',
+      road: 'Navoiy shoh ko‘chasi',
+      at: 0.30,
+      side: -1,
+      accent: 0x8b5cf6,
+      accentHex: '#8b5cf6',
+      wallHex: '#ede9fe',
+      items: [
+        { id: 'antiradar', name: '📡 Anti-Radar Detektor', desc: 'Shahar radar jarimalarini o‘chiradi', price: 900000, type: 'antiradar' },
+        { id: 'vip_phone', name: '📱 VIP Oltin Smartfon', desc: 'Buyurtmalar reytingini +0.15 ⭐ oshiradi', price: 1200000, type: 'rating', val: 0.15 }
+      ]
+    }
+  ],
+  makeSignTexture(title, accentHex) {
+    let cv = document.createElement('canvas');
+    cv.width = 1024; cv.height = 256;
+    let ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(0, 0, 1024, 256);
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, 1004, 236);
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(28, 28, 968, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 64px "Inter", "Helvetica Neue", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, 512, 125);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 30px "Inter", sans-serif';
+    ctx.fillText('OCHIQ · ICHKARIGA KIRING [G]', 512, 200);
+    let tx = new we(cv);
+    tx.colorSpace = P;
+    tx.anisotropy = 4;
+    return tx;
+  },
+  init(scene, net, ctx) {
+    this.ctx = ctx || this.ctx;
+    if (this.initialized) return;
+    this.initialized = true;
+    this.shops = [];
+    for (let cfg of this.CATALOG) {
+      let r = net.roads.find(e => e.name === cfg.road);
+      if (!r) continue;
+      let placed = null;
+      for (let o = 0; o < 40; o++) {
+        let s = r.length * cfg.at + (o % 2 ? 1 : -1) * Math.ceil(o / 2) * 8;
+        if (s < 35 || s > r.length - 35 || er(net.nodes, r, s, 14)) continue;
+        let { p, normal } = K(r, s);
+        let dist = r.spec.width / 2 + Wn + 6.5;
+        let wx = p.x + normal.x * cfg.side * dist;
+        let wz = p.y + normal.y * cfg.side * dist;
+        let yaw = Math.atan2(-cfg.side * normal.x, -cfg.side * normal.y);
+        if (net.edgeDistance(wx, wz) > 6.0 && !this.shops.some(sh => Math.hypot(sh.x - wx, sh.z - wz) < 30)) {
+          placed = { x: wx, z: wz, yaw };
+          break;
+        }
+      }
+      if (!placed) continue;
+
+      let grp = new m();
+      grp.position.set(placed.x, 0, placed.z);
+      grp.rotation.y = placed.yaw;
+
+      let mWall = new d({ color: cfg.wallHex, roughness: 0.7 });
+      let mTrim = new d({ color: 0x1e293b, roughness: 0.5, metalness: 0.2 });
+      let mFloor = new d({ color: 0xcbd5e1, roughness: 0.4 });
+      let mGlass = new s({ color: 0x38bdf8, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28, side: 2 });
+      let mAccent = new d({ color: cfg.accent, emissive: cfg.accent, emissiveIntensity: 1.4, roughness: 0.2 });
+
+      // Floor & Sidewalk pad (10m wide x 8m deep)
+      let floor = new x(new ae(10.4, 0.16, 8.4), mFloor);
+      floor.position.set(0, 0.08, 0);
+      floor.receiveShadow = true;
+      grp.add(floor);
+
+      // Back wall
+      let backW = new x(new ae(10, 4.4, 0.35), mWall);
+      backW.position.set(0, 2.2, -3.8);
+      grp.add(backW);
+
+      // Left & Right walls
+      let leftW = new x(new ae(0.35, 4.4, 8), mWall);
+      leftW.position.set(-4.82, 2.2, 0);
+      let rightW = new x(new ae(0.35, 4.4, 8), mWall);
+      rightW.position.set(4.82, 2.2, 0);
+      grp.add(leftW, rightW);
+
+      // Roof + Fascia
+      let roof = new x(new ae(10.6, 0.4, 8.8), mTrim);
+      roof.position.set(0, 4.5, 0);
+      grp.add(roof);
+
+      // Front glass panels leaving a 3.8m wide OPEN doorway in the center!
+      let glassL = new x(new ae(2.9, 3.6, 0.1), mGlass);
+      glassL.position.set(-3.3, 1.9, 3.85);
+      let glassR = new x(new ae(2.9, 3.6, 0.1), mGlass);
+      glassR.position.set(3.3, 1.9, 3.85);
+      // Door frame header
+      let header = new x(new ae(4.0, 0.8, 0.25), mTrim);
+      header.position.set(0, 3.9, 3.85);
+      // Glowing neon door arch
+      let neonTop = new x(new ae(3.8, 0.08, 0.12), mAccent);
+      neonTop.position.set(0, 3.45, 3.92);
+      grp.add(glassL, glassR, header, neonTop);
+
+      // Roof Signboard facing the street (+Z)
+      let signTex = this.makeSignTexture(cfg.title, cfg.accentHex);
+      let signMat = new C({ map: signTex, toneMapped: false });
+      let signMesh = new x(new w(7.8, 1.9), signMat);
+      signMesh.position.set(0, 5.65, 3.9);
+      let signBack = new x(new ae(8.0, 2.1, 0.3), mTrim);
+      signBack.position.set(0, 5.65, 3.72);
+      grp.add(signBack, signMesh);
+
+      // Interior shelves & colorful boxes
+      for (let sideX of [-4.2, 4.2]) {
+        let rack = new x(new ae(0.7, 2.2, 4.8), mTrim);
+        rack.position.set(sideX, 1.2, -0.6);
+        grp.add(rack);
+        for (let bz = -2.4; bz <= 1.2; bz += 0.9) {
+          let prod = new x(new ae(0.45, 0.45, 0.5), new d({ color: ((bz * 10) | 0) % 2 ? cfg.accent : 0x38bdf8, roughness: 0.4 }));
+          prod.position.set(sideX > 0 ? sideX - 0.15 : sideX + 0.15, 1.5, bz);
+          grp.add(prod);
+        }
+      }
+
+      // Checkout Counter (Kassa) & Shopkeeper NPC
+      let counter = new x(new ae(4.2, 1.05, 0.9), mTrim);
+      counter.position.set(0, 0.6, -2.0);
+      let counterTop = new x(new ae(4.3, 0.08, 1.0), mAccent);
+      counterTop.position.set(0, 1.14, -2.0);
+      grp.add(counter, counterTop);
+
+      let npc = createDriverMesh();
+      npc.mJacket.color.set(cfg.accentHex);
+      npc.root.position.set(0, 0.16, -2.9);
+      grp.add(npc.root);
+
+      // Glowing walk-in entrance pad on the floor
+      let padGeom = new ie(1.1, 0.12, 8, 28);
+      let padMesh = new x(padGeom, mAccent);
+      padMesh.rotation.x = Math.PI / 2;
+      padMesh.position.set(0, 0.2, 3.2);
+      grp.add(padMesh);
+
+      // Interior Ceiling Light
+      let shopLight = new te(0xffffff, 2.5, 12, 1.5);
+      shopLight.position.set(0, 4.0, 0);
+      grp.add(shopLight);
+
+      // Physics colliders ONLY for Back, Left, Right walls (front door stays open!)
+      let toW = (lx, lz) => {
+        let c = Math.cos(placed.yaw), s = Math.sin(placed.yaw);
+        return { x: placed.x + lx * c + lz * s, z: placed.z - lx * s + lz * c };
+      };
+      let bkW = toW(0, -3.8);
+      Be(bkW.x, 2.2, bkW.z, 5.0, 2.2, 0.25, placed.yaw);
+      let lfW = toW(-4.82, 0);
+      Be(lfW.x, 2.2, lfW.z, 0.25, 2.2, 4.0, placed.yaw);
+      let rtW = toW(4.82, 0);
+      Be(rtW.x, 2.2, rtW.z, 0.25, 2.2, 4.0, placed.yaw);
+
+      scene.add(grp);
+      this.shops.push({ ...cfg, x: placed.x, z: placed.z, yaw: placed.yaw, padMesh, grp });
+    }
+  },
+  ensurePromptEl() {
+    if (this.promptEl) return this.promptEl;
+    let el = document.createElement('button');
+    el.type = 'button';
+    el.id = 'shop-prompt-pill';
+    el.className = 'shop-prompt-pill';
+    el.hidden = true;
+    el.onclick = () => this.tryEnterNearby();
+    document.getElementById('hud')?.appendChild(el);
+    this.promptEl = el;
+    return el;
+  },
+  tryEnterNearby() {
+    if (this.nearShop && this.ctx && this.ctx.getState() === 'drive') {
+      this.openShop(this.nearShop);
+      return true;
+    }
+    return false;
+  },
+  openShop(shop) {
+    let ctx = this.ctx;
+    if (!ctx || ctx.getState() !== 'drive') return;
+    ctx.setState('paused');
+    MobileTouchControls.hide();
+    ctx.audio.suspend();
+    ctx.radio.pause();
+    let wrap = Q('div', 'shop-modal');
+    let head = Q('div', 'shop-modal-head');
+    head.innerHTML = '<div class="shop-bal">Sizning balansingiz: <b id="shop-bal-val">' + Y(ctx.career.profile.money) + '</b></div>';
+    wrap.append(head);
+
+    let grid = Q('div', 'shop-items-grid');
+    for (let item of shop.items) {
+      let card = Q('div', 'shop-item-card');
+      let info = Q('div', 'shop-item-info');
+      info.append(Q('b', '', item.name), Q('small', '', item.desc));
+      let btn = Q('button', 'btn primary shop-buy-btn');
+      btn.type = 'button';
+      btn.textContent = item.price === 0 ? 'Bepul kiyish' : Y(item.price);
+      btn.onclick = () => {
+        if (ctx.career.profile.money < item.price) {
+          Z('❌ Mablag‘ yetarli emas! Narxi: ' + Y(item.price), 2600);
+          return;
+        }
+        if (item.price > 0) {
+          ctx.career.profile.money -= item.price;
+          ctx.career.save();
+          let bv = document.getElementById('shop-bal-val');
+          if (bv) bv.textContent = Y(ctx.career.profile.money);
+        }
+        if (item.type === 'energy') {
+          this.speedBoostTimer = Math.max(this.speedBoostTimer, item.duration);
+          Z('⚡ ' + item.name + ' olindi! Tez yugurish yoqildi!', 3000);
+        } else if (item.type === 'rating') {
+          ctx.career.profile.rating = Math.min(5, (ctx.career.profile.rating || 4.8) + item.val);
+          ctx.career.save();
+          Z('⭐ ' + item.name + ' olindi! Reyting oshdi!', 3000);
+        } else if (item.type === 'combo') {
+          ctx.career.profile.rating = Math.min(5, (ctx.career.profile.rating || 4.8) + item.val);
+          ctx.career.save();
+          this.speedBoostTimer = Math.max(this.speedBoostTimer, item.duration);
+          Z('🍔 ' + item.name + ' olindi! Energiya va reyting oshdi!', 3000);
+        } else if (item.type === 'outfit') {
+          try { localStorage.setItem('taxi_outfit', JSON.stringify({ jacket: item.jacket, pants: item.pants })); } catch {}
+          if (ctx.onFoot.char) {
+            ctx.onFoot.char.mJacket.color.set(item.jacket);
+            ctx.onFoot.char.mPants.color.set(item.pants);
+          }
+          Z('👔 Yangi kiyim kiyildi: ' + item.name, 3000);
+        } else if (item.type === 'repair') {
+          ctx.career.fixBody();
+          Z('🔧 Mashina 100% tuzatildi!', 3000);
+        } else if (item.type === 'fuel') {
+          ctx.career.fillTank();
+          Z('⛽ Mashina baki to‘ldirildi!', 3000);
+        } else if (item.type === 'nitro') {
+          ctx.car.boost = 2.5;
+          Z('🚀 Nitro Boost zaryadlandi!', 3000);
+        } else if (item.type === 'antiradar') {
+          ctx.settings.fines = false;
+          ctx.saveSettings(ctx.settings);
+          ctx.applySettings(ctx.settings);
+          Z('📡 Anti-Radar o‘rnatildi! Jarimalar o‘chirildi!', 3200);
+        }
+      };
+      card.append(info, btn);
+      grid.append(card);
+    }
+    wrap.append(grid);
+
+    let foot = Q('div', 'shop-modal-foot');
+    let exitBtn = Q('button', 'btn ghost-btn');
+    exitBtn.type = 'button';
+    exitBtn.textContent = '🚪 Do‘kondan chiqish';
+    exitBtn.onclick = () => {
+      this.cooldown = 3.0;
+      Ra();
+    };
+    foot.append(exitBtn);
+    wrap.append(foot);
+
+    La(shop.title, wrap, () => {
+      this.cooldown = 3.0;
+      if (ctx.getState() === 'paused') {
+        ctx.setState('drive');
+        ctx.audio.resume();
+        ctx.radio.resume();
+        ctx.resetFrame();
+        MobileTouchControls.show();
+      }
+    });
+  },
+  update(dt, onFootObj, carObj, careerObj, toastFn) {
+    if (this.cooldown > 0) this.cooldown -= dt;
+    if (this.speedBoostTimer > 0) this.speedBoostTimer -= dt;
+
+    let prompt = this.ensurePromptEl();
+    if (!onFootObj.active) {
+      this.nearShop = null;
+      prompt.hidden = true;
+      return;
+    }
+
+    let foundNear = null;
+    let entered = null;
+    for (let sh of this.shops) {
+      if (sh.padMesh) sh.padMesh.rotation.z += dt * 1.4;
+      let dx = onFootObj.pos.x - sh.x;
+      let dz = onFootObj.pos.z - sh.z;
+      let dist = Math.hypot(dx, dz);
+      if (dist < 12) {
+        foundNear = sh;
+        // Transform into shop's local space to check if walked inside doorway!
+        let c = Math.cos(-sh.yaw), s = Math.sin(-sh.yaw);
+        let lx = dx * c + dz * s;
+        let lz = -dx * s + dz * c;
+        if (Math.abs(lx) < 4.2 && lz > -3.4 && lz < 3.4) {
+          entered = sh;
+        }
+      }
+    }
+
+    this.nearShop = foundNear;
+    if (entered && this.cooldown <= 0) {
+      this.cooldown = 4.0;
+      this.openShop(entered);
+      return;
+    }
+
+    if (foundNear) {
+      prompt.hidden = false;
+      prompt.textContent = foundNear.title + ' · Ichkariga kiring yoki [G] bosing';
+    } else {
+      let dCar = Math.hypot(onFootObj.pos.x - carObj.position.x, onFootObj.pos.z - carObj.position.z);
+      if (dCar < 4.2) {
+        prompt.hidden = false;
+        prompt.textContent = '🚗 Mashinaga o‘tirish [F]';
+        prompt.onclick = () => toggleExitCar();
+      } else {
+        prompt.hidden = true;
+        prompt.onclick = () => this.tryEnterNearby();
+      }
+    }
+  }
+};
+
+async function ss(){let e=ft(rt[Sa().car]),t=Lr();ka(.05,`Fizika dvigateli ishga tushmoqda…`),await Le(),await es();let n=new re,r=new ee(62,innerWidth/innerHeight,.1,6e3),i;try{i=new We($o(`app`),n,r)}catch{$o(`loading`).hidden=!0,$o(`webgl-error`).hidden=!1;return}wn(i.renderer.capabilities.getMaxAnisotropy()),ka(.2,`Yo‘l tarmog‘i chizilmoqda…`),await es();let a=$n(),o=nr(a);n.add(o.group),ka(.45,`Shahar qurilmoqda…`),await es();let s=Xa(a);n.add(s.group);let l=or(a,s.footprints);n.add(l.group),ka(.75,`Cobalt garajdan chiqmoqda…`);let u;try{await e,u=await t}catch(e){throw ka(.75,`Mashina modellari yuklanmadi (models/*.glb)`),e}await es();let d=new gr(n,i,l.materials),f=Sa(),p=ga();Ta(p),f.graphicsAuto&&Object.assign(f,_a(p));let m={x:5.75,z:210,yaw:Math.PI},h=new hn(m.x,m.z,m.yaw,rt[f.car]);h.automatic=f.automatic,h.turbo=f.turbo,n.add(h.model.root);let g=new fi(n,h),_=new gi,v=new Ii(_),y=new ua(a,l.footprints),b=new Ke(i.renderer.domElement),x=new Ze(r),S=new yn(i.renderer,n);try{OnlineTaxiMP.init(n)}catch(e){console.warn("MP init error",e)};try{Skyways.init(n)}catch(e){console.warn("Skyways init error",e)}try{ShopsManager.init(n,a)}catch(e){console.warn("ShopsManager init error",e)}x.mode=`cinematic`;let C=new B.EventQueue(!0),w=xr(a),te=new Tr(a,w,n),T=new oi(n,w,te,u),ne=new so(a,w,te,n);T.pedBlock=(e,t)=>ne.crossingBusy(e,t);let E=new _o(w),D=new bo(a,w,te,n),O=new mo(n,o.materials),k=()=>{let e=$o(`flash`);e.classList.remove(`on`),e.offsetWidth,e.classList.add(`on`)},ie=()=>{},j=new zo({net:a,router:E,peds:ne,car:h,stations:s,scene:n,toast:Z,sound:e=>e===`pump`?void 0:_.chime(e),place:(e,t,n)=>{h.reset(e,t,n),D.forget()},openGarage:()=>ie(),hour:()=>F,rain:()=>O.rain}),M=new Yo(j),N=()=>{j.reset(),me(f),Z(`Karyera qaytadan boshlandi`,2e3),R===`menu`&&ve()};M.onTow=()=>j.tow(),D.onViolation=e=>{j.onViolation(e),e.kind===`speed`&&j.finesOn&&k()},ne.onHit=(e,t)=>{_.impact(Math.min(1.6,t/9),`person`),j.onPedestrianHit(t)},ne.onZebra=()=>j.onZebra();let ae=[],oe=-1,P=0,se=new L;T.onHonk=(e,t,n,i)=>{let a=e-r.position.x,o=t-r.position.z,s=Math.hypot(a,o)||1;r.getWorldDirection(se);let c=(a*-se.z+o*se.x)/s/Math.hypot(se.x,se.z),l=Math.min(1,14/(s+6));f.aiVoice!==`off`&&(f.aiVoice===`horn`||!_.voice(l,c*.8))&&_.honk(l,c*.8,n,i)};let ce=new L,le=()=>{let e=h.body.translation(),t=h.body.linvel();return{x:e.x,z:e.z,vx:t.x,vz:t.z}},F=18.9;d.setHour(F);let ue=0,I=null,de=null,fe=0,pe=!1,me=e=>{fe=e.maxFps,pe=e.dayCycle,i.setQuality(e.quality,d.sun,e.resolution),l.trees.setQuality(e.quality),T.setQuality(e.quality),_.volumes={master:e.master,engine:e.engine,radio:e.radio,sfx:e.sfx},_.applyVolumes(),h.automatic=e.automatic,rt[e.car]!==h.spec&&he(),h.turbo=e.turbo&&j.profile.upgrades.turbo&&h.spec.turboKit,_.cylinders=h.spec.cylinders,ne.setDensity(e.pedestrians),O.setMode(e.weather),j.finesOn=e.fines,h.model.setTint(e.tint),h.model.setPaint(e.carColor),T.setDensity(e.traffic),y.showFps=e.showFps,$o(`fps`).hidden=!e.showFps},he=async()=>{let e=rt[f.car];await ft(e),rt[f.car]===e&&h.spec!==e&&(h.setSpec(e),h.updatePlate?.(getCarPlate().reg,getCarPlate().num),g.attach(),j.replayDents(),me(f),Z(`🚗 ${e.name}`,1800))};me(f);let ge={low:`past`,medium:`o‘rta`,high:`yuqori`},_e=new ya(_a(p),(e,t)=>{Object.assign(f,e),Ca(f),me(f);let n=e.quality?`sifat ${ge[e.quality]}`:e.resolution?`tiniqlik ${Math.round(e.resolution*100)}%`:`transport va piyodalar kamaytirildi`;Z(t===`down`?`⚙ FPS past — grafika moslandi: ${n}`:`⚙ Kompyuter bemalol tortyapti — ${n}`,2600)},()=>f);ka(.92,`Shaderlar tayyorlanmoqda…`),await es(),h.updateVisual(1,0,0),x.update(.016,h,b.look),i.renderer.compile(n,r),ka(1,`Tayyor`),await es(),$o(`loading`).hidden=!0;let R=`menu`,ve=()=>{R=`menu`,j.save();let e=j.profile,t=Math.round((1-h.damage)*100);let curPl=getCarPlate();$o(`menu-profile`).innerHTML=`
       <div class="pc-head"><span class="pc-label">Haydovchi hamyoni</span><span class="chip">⭐ ${j.rating.toFixed(2)}</span></div>
       <b class="pc-money${e.money<0?` neg`:``}">${Y(e.money)}</b>
       <div class="pc-stats">
@@ -807,7 +1224,7 @@ async function ss(){let e=ft(rt[Sa().car]),t=Lr();ka(.05,`Fizika dvigateli ishga
         <button type="button" class="btn-plate-edit" id="btn-edit-plate-pc" title="Davlat raqamini o‘zgartirish">
           ✏️ Almashtirish
         </button>
-      </div>`,M.toggle(!1),x.mode=`cinematic`,$o(`hud`).hidden=!0,_.suspend(),v.pause();let n=()=>document.querySelector(`#menu-buttons button`)?.focus();Pa([{label:`Haydash`,desc:j.profile.totals.trips?`Smenani davom ettirish`:`Birinchi smena`,hint:`Enter`,icon:`play`,primary:!0,onClick:ye},{label:`Davlat raqami`,desc:`Mashina nomerini tanlash`,icon:`car`,onClick:()=>openPlateCustomizer(n)},{label:`Sozlamalar`,desc:`O‘yin, mashina, grafika, ovoz`,icon:`sliders`,onClick:()=>La(`Sozlamalar`,Ua(f,me,N),n)},{label:`Boshqaruv`,desc:`Klaviatura va gamepad`,icon:`keyboard`,onClick:()=>La(`Boshqaruv`,Ga(),n)},{label:`Mualliflar`,desc:`3D modellar va litsenziyalar`,icon:`info`,onClick:()=>La(`Mualliflar`,qa(),n)}]);let _pcB=$o(`btn-edit-plate-pc`),_pcPl=$o(`pc-plate-click`);_pcB&&(_pcB.onclick=()=>openPlateCustomizer(n));_pcPl&&(_pcPl.onclick=()=>openPlateCustomizer(n));if(!localStorage.getItem(`taxi_plate_welcomed`)){localStorage.setItem(`taxi_plate_welcomed`,`1`);setTimeout(()=>openPlateCustomizer(n),400)}},ye=async()=>{Fa(),Ra(),await _.start(),_.loadVoices(os),_.resume(),v.resume(),$o(`hud`).hidden=!1,R===`menu`&&(x.mode=`chase`,Z(`Omad! Liniyaga chiqdingiz 🚕 — buyurtmalar telefonda (P)`),Pi.length||setTimeout(()=>Z("📻 Radio uchun `radio/` papkasiga mp3 tashlang",3500),2500)),R=`drive`,Fe=performance.now(),MobileTouchControls.show()},be=()=>{R===`drive`&&(R=`paused`,MobileTouchControls.hide(),j.save(),_.suspend(),v.pause(),La(`Pauza`,Ba([{label:`Davom etish`,hint:`Esc`,icon:`play`,primary:!0,onClick:()=>Ra()},{label:`Mashinalar`,desc:`Garaj · Model, rang va tonirovka`,icon:`car`,onClick:()=>{Ha=`car`,La(`Mashinalar`,Ua(f,me,N),xe)}},{label:`Davlat raqami`,desc:`Nomer almashtirish`,icon:`car`,onClick:()=>openPlateCustomizer(xe)},{label:`Sozlamalar`,desc:`O‘yin, mashina, grafika, ovoz`,icon:`sliders`,onClick:()=>La(`Sozlamalar`,Ua(f,me,N),xe)},{label:`Boshqaruv`,desc:`Klaviatura va gamepad`,icon:`keyboard`,onClick:()=>La(`Boshqaruv`,Ga(),xe)},{label:`Bosh menyu`,icon:`home`,onClick:()=>{Ce(),ve()}}]),Se))},xe=()=>{R=`drive`,be()},Se=()=>{R===`paused`&&(R=`drive`,_.resume(),v.resume(),Fe=performance.now())},Ce=()=>{$o(`panel`).hidden=!0},we=()=>{let e=h.position,t=a.nearest(e.x,e.z);if(!t){h.reset(m.x,m.z,m.yaw);return}let n=K(t.road,t.s),r=h.forward,i=n.tan.x*r.x+n.tan.y*r.z>=0?1:-1,o=Math.atan2(n.tan.x*i,n.tan.y*i),s={x:-n.tan.y*i,z:n.tan.x*i},c=t.road.spec.oneway?0:t.road.spec.median/2+t.road.spec.laneWidth*1.5;h.reset(n.p.x+s.x*c,n.p.y+s.z*c,o),D.forget(),Te=0,Z(`Mashina yo‘lga qaytarildi`)},Te=0,Ee=!1,De=e=>{let t=h.body.linvel();Te=h.uprightness<.5&&Math.hypot(t.x,t.y,t.z)<2?Te+e:0;let n=Te>=1;n!==Ee&&(Ee=n,$o(`flip-alert`).hidden=!n,$o(`hud`).classList.toggle(`flipped`,n))};for(let e of[`flip-btn`,`reset-btn`])$o(e).addEventListener(`click`,e=>{e.currentTarget.blur(),R===`drive`&&we()});document.getElementById(`btn-toggle-flight`)?.addEventListener(`click`,e=>{e.currentTarget.blur(),R===`drive`&&b.onAction(`flight`)});b.onAction=e=>{if(e===`map`){R===`drive`&&y.toggleMap();return}if(e===`pause`){y.mapOpen?y.toggleMap(!1):za()?Ra():R===`drive`&&be();return}if(e===`help`){za()?Ra():R===`drive`&&(R=`paused`,_.suspend(),La(`Boshqaruv`,Ga(),Se));return}if(R===`drive`)switch(e){case`exitCar`:toggleExitCar();break;case`shiftUp`:h.automatic||h.shiftUp();break;case`shiftDown`:h.automatic||h.shiftDown();break;case`toggleGearbox`:h.automatic=!h.automatic,f.automatic=h.automatic,Ca(f),h.automatic&&h.gear===0&&(h.gear=1),Z(h.automatic?`Uzatmalar: AVTOMAT`:`Uzatmalar: MEXANIKA (E / Q)`);break;case`turbo`:if(!h.spec.turboKit){Z(`${h.spec.name}: turbo kit o‘rnatib bo‘lmaydi`,2e3);break}if(!j.profile.upgrades.turbo){Z(`Turbo kit o‘rnatilmagan — avtoservisda sotib oling`,2200);break}h.turbo=!h.turbo,f.turbo=h.turbo,Ca(f),Z(h.turbo?`Turbo kit: YOQIQ`:`Turbo kit: O‘CHIQ — oddiy dvigatel`,1600);break;case`camera`:Z(`Kamera: ${Je[x.next()]}`,1200);break;case`lights`:de=!(de??h.lightsOn),Z(de?`Faralar yoqildi`:`Faralar o‘chirildi`,1200);break;case`indLeft`:h.indicator=h.indicator===1?0:1,h.hazard=!1;break;case`indRight`:h.indicator=h.indicator===-1?0:-1,h.hazard=!1;break;case`hazard`:h.hazard=!h.hazard;break;case`radioStation`:v.nextStation()||Z("📻 `radio/` papkasida qo‘shiq yo‘q");break;case`radioPrev`:v.prevStation()||Z("📻 `radio/` papkasida qo‘shiq yo‘q");break;case`radioTrack`:v.nextTrack()||Z("📻 `radio/` papkasida qo‘shiq yo‘q");break;case`radioOff`:v.off(),Z(`📻 Radio o‘chirildi`,1200);break;case`time`:{let e=I?I.target:F,t=rs.find(t=>t>e+.2)??rs[0],n=d.nightFactor>.95&&t<12&&(F>20||F<5)?5:F;I={from:n,delta:((t-n)%24+24)%24,t:0,target:t,easeIn:!I},de=null,Z(`Vaqt: ${[`Tong`,`Kun`,`Shom`,`Tun`][rs.indexOf(t)]}`,1200);break}case`flight`:h.toggleFlight();break;case`reset`:we();break;case`phone`:M.toggle();break;case`accept`:j.accept()&&M.toggle(M.open);break;case`decline`:!j.decline()&&M.open&&j.orderInfo&&j.cancel();break;case`interact`:j.interact();break;case`cruise`:z.on?(z.on=!1,Z(`Kruiz-kontrol o‘chirildi`,1200)):h.kmh<20||h.gear<1?Z(`Kruiz-kontrol 20 km/soatdan yoqiladi`,1600):(z.on=!0,z.target=Math.round(h.kmh)/3.6,z.i=0,Z(`Kruiz-kontrol: ${Math.round(h.kmh)} km/soat · + / − o‘zgartirish · tormoz o‘chiradi`,2200));break;case`cruiseUp`:case`cruiseDown`:if(z.on){let t=Math.max(20,Math.round(z.target*3.6/5)*5+(e===`cruiseUp`?5:-5));z.target=t/3.6,Z(`Kruiz-kontrol: ${t} km/soat`,1e3)}break;case`fix`:j.fixBody(),Z(`🔧 Kuzov tiklandi — ezilish va shikast yo‘q`,1600);break;case`fuel`:j.fillTank(),Z(`⛽ Ballon to‘ldirildi · ${h.tankM3} m³`,1600);break;case'money':if(isOwnerAdmin()){j.addMoney(1e7);Z('💰 +10 000 000 so‘m · Hamyon: '+Y(j.money),1800);}else{Z('⚠️ Pul qo‘shish faqat o‘yin administratori uchun!',2000);}}};
+      </div>`,M.toggle(!1),x.mode=`cinematic`,$o(`hud`).hidden=!0,_.suspend(),v.pause();let n=()=>document.querySelector(`#menu-buttons button`)?.focus();Pa([{label:`Haydash`,desc:j.profile.totals.trips?`Smenani davom ettirish`:`Birinchi smena`,hint:`Enter`,icon:`play`,primary:!0,onClick:ye},{label:`Davlat raqami`,desc:`Mashina nomerini tanlash`,icon:`car`,onClick:()=>openPlateCustomizer(n)},{label:`Sozlamalar`,desc:`O‘yin, mashina, grafika, ovoz`,icon:`sliders`,onClick:()=>La(`Sozlamalar`,Ua(f,me,N),n)},{label:`Boshqaruv`,desc:`Klaviatura va gamepad`,icon:`keyboard`,onClick:()=>La(`Boshqaruv`,Ga(),n)},{label:`Mualliflar`,desc:`3D modellar va litsenziyalar`,icon:`info`,onClick:()=>La(`Mualliflar`,qa(),n)}]);let _pcB=$o(`btn-edit-plate-pc`),_pcPl=$o(`pc-plate-click`);_pcB&&(_pcB.onclick=()=>openPlateCustomizer(n));_pcPl&&(_pcPl.onclick=()=>openPlateCustomizer(n));if(!localStorage.getItem(`taxi_plate_welcomed`)){localStorage.setItem(`taxi_plate_welcomed`,`1`);setTimeout(()=>openPlateCustomizer(n),400)}},ye=async()=>{Fa(),Ra(),await _.start(),_.loadVoices(os),_.resume(),v.resume(),$o(`hud`).hidden=!1,R===`menu`&&(x.mode=`chase`,Z(`Omad! Liniyaga chiqdingiz 🚕 — buyurtmalar telefonda (P)`),Pi.length||setTimeout(()=>Z("📻 Radio uchun `radio/` papkasiga mp3 tashlang",3500),2500)),R=`drive`,Fe=performance.now(),MobileTouchControls.show()},be=()=>{R===`drive`&&(R=`paused`,MobileTouchControls.hide(),j.save(),_.suspend(),v.pause(),La(`Pauza`,Ba([{label:`Davom etish`,hint:`Esc`,icon:`play`,primary:!0,onClick:()=>Ra()},{label:`Mashinalar`,desc:`Garaj · Model, rang va tonirovka`,icon:`car`,onClick:()=>{Ha=`car`,La(`Mashinalar`,Ua(f,me,N),xe)}},{label:`Davlat raqami`,desc:`Nomer almashtirish`,icon:`car`,onClick:()=>openPlateCustomizer(xe)},{label:`Sozlamalar`,desc:`O‘yin, mashina, grafika, ovoz`,icon:`sliders`,onClick:()=>La(`Sozlamalar`,Ua(f,me,N),xe)},{label:`Boshqaruv`,desc:`Klaviatura va gamepad`,icon:`keyboard`,onClick:()=>La(`Boshqaruv`,Ga(),xe)},{label:`Bosh menyu`,icon:`home`,onClick:()=>{Ce(),ve()}}]),Se))},xe=()=>{R=`drive`,be()},Se=()=>{R===`paused`&&(R=`drive`,_.resume(),v.resume(),Fe=performance.now())},Ce=()=>{$o(`panel`).hidden=!0},we=()=>{let e=h.position,t=a.nearest(e.x,e.z);if(!t){h.reset(m.x,m.z,m.yaw);return}let n=K(t.road,t.s),r=h.forward,i=n.tan.x*r.x+n.tan.y*r.z>=0?1:-1,o=Math.atan2(n.tan.x*i,n.tan.y*i),s={x:-n.tan.y*i,z:n.tan.x*i},c=t.road.spec.oneway?0:t.road.spec.median/2+t.road.spec.laneWidth*1.5;h.reset(n.p.x+s.x*c,n.p.y+s.z*c,o),D.forget(),Te=0,Z(`Mashina yo‘lga qaytarildi`)},Te=0,Ee=!1,De=e=>{let t=h.body.linvel();Te=h.uprightness<.5&&Math.hypot(t.x,t.y,t.z)<2?Te+e:0;let n=Te>=1;n!==Ee&&(Ee=n,$o(`flip-alert`).hidden=!n,$o(`hud`).classList.toggle(`flipped`,n))};for(let e of[`flip-btn`,`reset-btn`])$o(e).addEventListener(`click`,e=>{e.currentTarget.blur(),R===`drive`&&we()});document.getElementById(`btn-toggle-flight`)?.addEventListener(`click`,e=>{e.currentTarget.blur(),R===`drive`&&b.onAction(`flight`)});b.onAction=e=>{if(e===`map`){R===`drive`&&y.toggleMap();return}if(e===`pause`){y.mapOpen?y.toggleMap(!1):za()?Ra():R===`drive`&&be();return}if(e===`help`){za()?Ra():R===`drive`&&(R=`paused`,_.suspend(),La(`Boshqaruv`,Ga(),Se));return}if(R===`drive`)switch(e){case`exitCar`:toggleExitCar();break;case`shiftUp`:h.automatic||h.shiftUp();break;case`shiftDown`:h.automatic||h.shiftDown();break;case`toggleGearbox`:h.automatic=!h.automatic,f.automatic=h.automatic,Ca(f),h.automatic&&h.gear===0&&(h.gear=1),Z(h.automatic?`Uzatmalar: AVTOMAT`:`Uzatmalar: MEXANIKA (E / Q)`);break;case`turbo`:if(!h.spec.turboKit){Z(`${h.spec.name}: turbo kit o‘rnatib bo‘lmaydi`,2e3);break}if(!j.profile.upgrades.turbo){Z(`Turbo kit o‘rnatilmagan — avtoservisda sotib oling`,2200);break}h.turbo=!h.turbo,f.turbo=h.turbo,Ca(f),Z(h.turbo?`Turbo kit: YOQIQ`:`Turbo kit: O‘CHIQ — oddiy dvigatel`,1600);break;case`camera`:Z(`Kamera: ${Je[x.next()]}`,1200);break;case`lights`:de=!(de??h.lightsOn),Z(de?`Faralar yoqildi`:`Faralar o‘chirildi`,1200);break;case`indLeft`:h.indicator=h.indicator===1?0:1,h.hazard=!1;break;case`indRight`:h.indicator=h.indicator===-1?0:-1,h.hazard=!1;break;case`hazard`:h.hazard=!h.hazard;break;case`radioStation`:v.nextStation()||Z("📻 `radio/` papkasida qo‘shiq yo‘q");break;case`radioPrev`:v.prevStation()||Z("📻 `radio/` papkasida qo‘shiq yo‘q");break;case`radioTrack`:v.nextTrack()||Z("📻 `radio/` papkasida qo‘shiq yo‘q");break;case`radioOff`:v.off(),Z(`📻 Radio o‘chirildi`,1200);break;case`time`:{let e=I?I.target:F,t=rs.find(t=>t>e+.2)??rs[0],n=d.nightFactor>.95&&t<12&&(F>20||F<5)?5:F;I={from:n,delta:((t-n)%24+24)%24,t:0,target:t,easeIn:!I},de=null,Z(`Vaqt: ${[`Tong`,`Kun`,`Shom`,`Tun`][rs.indexOf(t)]}`,1200);break}case`flight`:h.toggleFlight();break;case`reset`:we();break;case`phone`:M.toggle();break;case`accept`:j.accept()&&M.toggle(M.open);break;case`decline`:!j.decline()&&M.open&&j.orderInfo&&j.cancel();break;case`interact`:if(onFoot.active&&ShopsManager.tryEnterNearby())break;j.interact();break;case`cruise`:z.on?(z.on=!1,Z(`Kruiz-kontrol o‘chirildi`,1200)):h.kmh<20||h.gear<1?Z(`Kruiz-kontrol 20 km/soatdan yoqiladi`,1600):(z.on=!0,z.target=Math.round(h.kmh)/3.6,z.i=0,Z(`Kruiz-kontrol: ${Math.round(h.kmh)} km/soat · + / − o‘zgartirish · tormoz o‘chiradi`,2200));break;case`cruiseUp`:case`cruiseDown`:if(z.on){let t=Math.max(20,Math.round(z.target*3.6/5)*5+(e===`cruiseUp`?5:-5));z.target=t/3.6,Z(`Kruiz-kontrol: ${t} km/soat`,1e3)}break;case`fix`:j.fixBody(),Z(`🔧 Kuzov tiklandi — ezilish va shikast yo‘q`,1600);break;case`fuel`:j.fillTank(),Z(`⛽ Ballon to‘ldirildi · ${h.tankM3} m³`,1600);break;case'money':if(isOwnerAdmin()){j.addMoney(1e7);Z('💰 +10 000 000 so‘m · Hamyon: '+Y(j.money),1800);}else{Z('⚠️ Pul qo‘shish faqat o‘yin administratori uchun!',2000);}}};
 let onFoot={active:!1,pos:new L,quat:new A,yaw:0,speed:0,vy:0,groundY:0,walkPhase:0,char:null,promptTimer:0};
 let toggleExitCar=()=>{
   if(onFoot.active){
@@ -819,10 +1236,45 @@ let toggleExitCar=()=>{
     onFoot.char||(onFoot.char=createDriverMesh(),n.add(onFoot.char.root));
     let cp=h.position,right=new L(1,0,0).applyQuaternion(h.curRot);
     let exitPos=cp.clone().addScaledVector(right,-1.8);
-    onFoot.pos.set(exitPos.x,Math.max(.05,exitPos.y),exitPos.z);onFoot.groundY=onFoot.pos.y;onFoot.yaw=Math.atan2(h.forward.x,h.forward.z);onFoot.speed=0;onFoot.vy=0;onFoot.walkPhase=0;onFoot.active=!0;onFoot.char.root.visible=!0;
-    h.throttle=0;h.brake=1;h.handbrake=!0;h.body.setLinvel({x:0,y:0,z:0},!0);h.model.driver.visible=!1;x.mode=`chase`;
+    onFoot.pos.set(exitPos.x,0.02,exitPos.z);onFoot.groundY=0.02;onFoot.yaw=Math.atan2(h.forward.x,h.forward.z);onFoot.quat.setFromAxisAngle(new L(0,1,0),onFoot.yaw);onFoot.speed=0;onFoot.vy=0;onFoot.walkPhase=0;onFoot.active=!0;onFoot.char.root.position.copy(onFoot.pos);onFoot.char.root.rotation.y=onFoot.yaw;onFoot.char.root.visible=!0;
+    h.throttle=0;h.brake=1;h.steer=0;h.handbrake=!0;h.body.setLinvel({x:0,y:0,z:0},!0);h.body.setAngvel({x:0,y:0,z:0},!0);h.model.driver.visible=!1;x.mode=`chase`;
     Z(`🚶 Mashinadan tushdingiz! [W/A/S/D] Yurish · [Shift] Yugurish · [Space] Sakrash · [F] Qaytish`,4500);
   }
 };
-try{MobileTouchControls.init(b,h,onFoot,j,x,toggleExitCar)}catch(e){console.warn("Mobile touch init error",e)};
-let Oe=new Ki(v,_,e=>b.onAction(e));addEventListener(`keydown`,e=>{e.code===`Enter`&&R===`menu`&&!za()&&!(document.activeElement instanceof HTMLButtonElement)&&ye()}),addEventListener(`keydown`,e=>{R===`drive`&&e.code.startsWith(`Digit`)&&M.key(e.code)}),document.addEventListener(`visibilitychange`,()=>{document.hidden&&be()}),addEventListener(`beforeunload`,()=>j.save()),ie=()=>{R===`drive`&&(R=`paused`,_.suspend(),v.pause(),La(`Avtoservis`,Ka(j,()=>me(f)),Se))},h.onEvent=e=>{e.type===`pop`?(_.pop(e.strength),g.backfire(e.strength)):e.type===`bov`?_.bov(e.strength):e.type===`shift`&&!h.automatic&&_.shift()};let ke=new A,Ae=new L,je=e=>{let t=h.body.translation(),n=h.body.linvel(),r=h.body.rotation(),i=Ae.set(0,0,1).applyQuaternion(ke.set(r.x,r.y,r.z,r.w));ae.length=0,ae.push({x:t.x,z:t.z,vx:n.x,vz:n.z}),T.vehicles(ae),ne.step(ts,P,{x:t.x,z:t.z,vx:n.x,vz:n.z,yaw:Math.atan2(i.x,i.z)},ae),e&&(D.step(P,t.x,t.z,n.x,n.z),j.step(ts,P))},Me=(e,t,n)=>{let r=new L,i=new L,a=0;return V.contactPair(e,t,(e,t)=>{let n=e.normal(),o=t?1:-1;i.set(n.x*o,n.y*o,n.z*o);for(let t=0;t<e.numSolverContacts();t++){let n=e.solverContactPoint(t);n&&(r.add(new L(n.x,n.y,n.z)),a++)}}),a?h.dentAt(r.divideScalar(a),i,n):null},z={on:!1,target:0,i:0},Ne=(e,t)=>{if(!z.on)return e;if(e.brake>.05||e.handbrake||h.gear<1)return z.on=!1,Z(`Kruiz-kontrol o‘chdi`,1200),e;if(e.throttle>.05)return z.target=Math.max(z.target,h.speed),z.i=0,e;let n=z.target-h.speed;return z.i=Math.max(-.2,Math.min(.4,z.i+n*t*.06)),{...e,throttle:Math.max(0,Math.min(1,.1+n*.3+z.i))}},Pe=e=>{h.step(ts,e);let t=h.body.linvel();ce.set(t.x,t.y,t.z),T.step(ts,P,le()),P+=ts,V.step(C),h.afterStep(ts),C.drainContactForceEvents(e=>{let t=V.getCollider(e.collider1()),n=V.getCollider(e.collider2());if(!h.isChassisCollider(t)&&!h.isChassisCollider(n))return;let r=e.totalForceMagnitude()/9e4;if(r>.12&&_.impact(Math.min(2,r),He(h.isChassisCollider(t)?n:t)),r>.25&&P-oe>.5){oe=P;let e=h.isChassisCollider(t)?t:n;j.onImpact(Math.min(2,r),Me(e,e===t?n:t,Math.min(2,r)))}if(r>.12){let e=h.body.translation(),i=h.body.mass(),a=T.bumped(h.isChassisCollider(t)?n:t,r,{x:e.x,z:e.z,vx:ce.x,vz:ce.z,mass:i});if(a){let e=i/(i+a);h.body.setLinvel({x:ce.x*e,y:ce.y,z:ce.z*e},!0)}}}),je(!0)},Fe=performance.now(),Ie=0,Re=0,ze=0,Be=!1,Ve=0,Ue=new c,Ge=new A,qe=new L,Ye=new L(1,1,1),Xe=e=>{if(requestAnimationFrame(Xe),fe>0&&e-Fe<1e3/fe-1)return;let t=Math.min(.1,(e-Fe)/1e3);if(Fe=e,Re+=t,performance.now(),R===`drive`){_e.enabled=f.graphicsAuto,_e.frame(t),Ie+=t;try{OnlineTaxiMP.update(t,h,f)}catch(e){};try{MobileTouchControls.update()}catch(e){};try{Skyways.update(t,h,j,Z)}catch(e){}let e=0,ctrlInput=Ne(b.drive(),t);for(;Ie>=ts&&e<5;)Pe(ctrlInput),Ie-=ts,ze+=ts,e++;if(e===5&&(Ie=0),De(t),ue-=t,I){I.t=Math.min(1,I.t+t/is);let e=I.t,n=I.easeIn?e*e*(3-2*e):1-(1-e)*(1-e);F=(I.from+I.delta*n)%24;let r=I.t>=1;d.setHour(F,r||ue<=0),ue<=0&&(ue=.25),r&&(I=null)}else pe&&(F=(F+t*ns)%24),ue<=0&&(d.setHour(F),ue=.5)}else R===`menu`&&(h.step(ts,as),T.step(ts,P,le()),P+=ts,V.step(C),h.afterStep(ts),je(!1));performance.now();for(let e of l.props){if(e.body.isSleeping())continue;let t=e.body.translation(),n=e.body.rotation();Ue.compose(qe.set(t.x,t.y,t.z),Ge.set(n.x,n.y,n.z,n.w),Ye),e.mesh.setMatrixAt(e.index,Ue),e.mesh.instanceMatrix.needsUpdate=!0}let{indL:n,indR:a}=h.updateVisual(R===`drive`?Ie/ts:1,t,Re);te.update(P),T.setNight(d.nightFactor),o.setNight(d.nightFactor),T.render(R===`drive`?Ie/ts:1,r.position),ne.render(R===`drive`?Ie/ts:1),j.frame(Re),O.update(t,Re,r.position,d.nightFactor),Math.abs(d.overcast-O.overcast)>.01&&(d.overcast=O.overcast,R!==`drive`&&d.setHour(F,!1)),h.surfaceGrip=O.grip,T.paceScale=1-.15*O.wet;let s=n||a;(h.indicator!==0||h.hazard)&&s!==Be&&R===`drive`&&_.tick(),Be=s,h.indicator===0?Ve=0:(Ve=Math.max(Ve,Math.abs(h.steer)),Ve>.45&&Math.abs(h.steer)<.05&&(h.indicator=0,Ve=0)),h.lightsOn=de??d.nightFactor>.45,h.model.setLights({head:h.lightsOn||b.flashHeld,high:b.flashHeld&&R===`drive`,brake:h.brake>.05,reverse:h.gear===-1,indL:n,indR:a,night:d.nightFactor}),h.model.driver.visible=!x.interior,h.model.setInterior(x.interior),performance.now();let c=g.update(t);if(g.setSmokeColor(d.nightFactor),R===`drive`){b.releaseLook(t),_.update({rpm:h.rpm,throttle:h.throttle,boost:Math.max(0,h.boost)/gn.MAX_BOOST,speed:Math.abs(h.speed),slip:Math.max(0,(c-2.4)/4),horn:b.hornHeld,interior:x.interior,rain:O.rain}),_.pump(j.refueling);let e=h.forward;Oe.update(t,F),y.update(t,h,{hour:F,indL:n,indR:a,career:j,cruise:z.on?z.target*3.6:null,radar:D.cameraAhead(h.position.x,h.position.z,e.x,e.z),rain:O.rain}),M.update(t,F),Math.floor(Re*20)!==Math.floor((Re-t)*20)&&h.model.drawCluster(h.rpm,h.kmh,h.gearLabel,h.boostGauge,h.fuel)}performance.now(),x.update(t,onFoot.active?{position:onFoot.pos,quaternion:onFoot.quat,speed:onFoot.speed,gear:1,boost:0,throttle:0,curRot:onFoot.quat,uprightness:1}:h,b.look),d.follow(onFoot.active?onFoot.pos:h.position),r.updateMatrixWorld(),l.trees.update(r),i.render();let u=R===`drive`&&x.interior;S.render(h,u,u&&h.gear===-1)};requestAnimationFrame(Xe),ve()}ss();
+try{MobileTouchControls.init(b,h,onFoot,j,x,toggleExitCar)}catch(e){console.warn("Mobile touch init error",e)};ShopsManager.ctx={getState:()=>R,setState:s=>{R=s},car:h,career:j,settings:f,saveSettings:Ca,applySettings:me,onFoot,audio:_,radio:v,resetFrame:()=>{Fe=performance.now()}};
+let Oe=new Ki(v,_,e=>b.onAction(e));addEventListener(`keydown`,e=>{e.code===`Enter`&&R===`menu`&&!za()&&!(document.activeElement instanceof HTMLButtonElement)&&ye()}),addEventListener(`keydown`,e=>{R===`drive`&&e.code.startsWith(`Digit`)&&M.key(e.code)}),document.addEventListener(`visibilitychange`,()=>{document.hidden&&be()}),addEventListener(`beforeunload`,()=>j.save()),ie=()=>{R===`drive`&&(R=`paused`,_.suspend(),v.pause(),La(`Avtoservis`,Ka(j,()=>me(f)),Se))},h.onEvent=e=>{e.type===`pop`?(_.pop(e.strength),g.backfire(e.strength)):e.type===`bov`?_.bov(e.strength):e.type===`shift`&&!h.automatic&&_.shift()};let ke=new A,Ae=new L,je=e=>{let t=h.body.translation(),n=h.body.linvel(),r=h.body.rotation(),i=Ae.set(0,0,1).applyQuaternion(ke.set(r.x,r.y,r.z,r.w));ae.length=0,ae.push({x:t.x,z:t.z,vx:n.x,vz:n.z}),T.vehicles(ae),ne.step(ts,P,{x:t.x,z:t.z,vx:n.x,vz:n.z,yaw:Math.atan2(i.x,i.z)},ae),e&&(D.step(P,t.x,t.z,n.x,n.z),j.step(ts,P))},Me=(e,t,n)=>{let r=new L,i=new L,a=0;return V.contactPair(e,t,(e,t)=>{let n=e.normal(),o=t?1:-1;i.set(n.x*o,n.y*o,n.z*o);for(let t=0;t<e.numSolverContacts();t++){let n=e.solverContactPoint(t);n&&(r.add(new L(n.x,n.y,n.z)),a++)}}),a?h.dentAt(r.divideScalar(a),i,n):null},z={on:!1,target:0,i:0},Ne=(e,t)=>{if(!z.on)return e;if(e.brake>.05||e.handbrake||h.gear<1)return z.on=!1,Z(`Kruiz-kontrol o‘chdi`,1200),e;if(e.throttle>.05)return z.target=Math.max(z.target,h.speed),z.i=0,e;let n=z.target-h.speed;return z.i=Math.max(-.2,Math.min(.4,z.i+n*t*.06)),{...e,throttle:Math.max(0,Math.min(1,.1+n*.3+z.i))}},Pe=e=>{h.step(ts,e);let t=h.body.linvel();ce.set(t.x,t.y,t.z),T.step(ts,P,le()),P+=ts,V.step(C),h.afterStep(ts),C.drainContactForceEvents(e=>{let t=V.getCollider(e.collider1()),n=V.getCollider(e.collider2());if(!h.isChassisCollider(t)&&!h.isChassisCollider(n))return;let r=e.totalForceMagnitude()/9e4;if(r>.12&&_.impact(Math.min(2,r),He(h.isChassisCollider(t)?n:t)),r>.25&&P-oe>.5){oe=P;let e=h.isChassisCollider(t)?t:n;j.onImpact(Math.min(2,r),Me(e,e===t?n:t,Math.min(2,r)))}if(r>.12){let e=h.body.translation(),i=h.body.mass(),a=T.bumped(h.isChassisCollider(t)?n:t,r,{x:e.x,z:e.z,vx:ce.x,vz:ce.z,mass:i});if(a){let e=i/(i+a);h.body.setLinvel({x:ce.x*e,y:ce.y,z:ce.z*e},!0)}}}),je(!0)},Fe=performance.now(),Ie=0,Re=0,ze=0,Be=!1,Ve=0,Ue=new c,Ge=new A,qe=new L,Ye=new L(1,1,1),Xe=e=>{if(requestAnimationFrame(Xe),fe>0&&e-Fe<1e3/fe-1)return;let t=Math.min(.1,(e-Fe)/1e3);if(Fe=e,Re+=t,performance.now(),R===`drive`){_e.enabled=f.graphicsAuto,_e.frame(t),Ie+=t;try{OnlineTaxiMP.update(t,h,f)}catch(e){};try{MobileTouchControls.update()}catch(e){};try{Skyways.update(t,h,j,Z)}catch(e){}try{ShopsManager.update(t,onFoot,h,j,Z)}catch(e){}
+let e=0,rawIn=b.drive(),ctrlInput=onFoot.active?as:Ne(rawIn,t);
+if(onFoot.active&&onFoot.char){
+  let fwd=(rawIn.throttle||0)-(rawIn.brake||0);
+  let turn=rawIn.steer||0;
+  onFoot.yaw-=turn*2.8*t;
+  onFoot.quat.setFromAxisAngle(new L(0,1,0),onFoot.yaw);
+  let isSprint=b.has('ShiftLeft','ShiftRight'),boostMul=ShopsManager.speedBoostTimer>0?1.55:1;
+  let maxSpd=(isSprint?8.2:4.6)*boostMul;
+  let targetSpd=fwd>0.05?maxSpd*fwd:(fwd<-0.05?maxSpd*0.65*fwd:0);
+  onFoot.speed+=(targetSpd-onFoot.speed)*Math.min(1,t*14);
+  if(Math.abs(onFoot.speed)>0.05){
+    let nx=onFoot.pos.x+Math.sin(onFoot.yaw)*onFoot.speed*t;
+    let nz=onFoot.pos.z+Math.cos(onFoot.yaw)*onFoot.speed*t;
+    let dCar=Math.hypot(nx-h.position.x,nz-h.position.z);
+    if(dCar>1.35){onFoot.pos.x=nx;onFoot.pos.z=nz;}
+    onFoot.walkPhase+=t*(isSprint?13:8.5)*boostMul;
+    let sw=Math.sin(onFoot.walkPhase);
+    onFoot.char.legL.rotation.x=sw*0.68;
+    onFoot.char.legR.rotation.x=-sw*0.68;
+    onFoot.char.armL.rotation.x=-sw*0.55;
+    onFoot.char.armR.rotation.x=sw*0.55;
+  }else{
+    onFoot.char.legL.rotation.x*=0.8;
+    onFoot.char.legR.rotation.x*=0.8;
+    onFoot.char.armL.rotation.x*=0.8;
+    onFoot.char.armR.rotation.x*=0.8;
+  }
+  if(rawIn.handbrake&&onFoot.pos.y<=onFoot.groundY+0.03){onFoot.vy=5.8;}
+  onFoot.vy-=18*t;
+  onFoot.pos.y+=onFoot.vy*t;
+  if(onFoot.pos.y<=onFoot.groundY){onFoot.pos.y=onFoot.groundY;onFoot.vy=0;}
+  onFoot.char.root.position.set(onFoot.pos.x,onFoot.pos.y+(Math.abs(onFoot.speed)>0.2?Math.abs(Math.sin(onFoot.walkPhase))*0.04:0),onFoot.pos.z);
+  onFoot.char.root.rotation.y=onFoot.yaw;
+}
+for(;Ie>=ts&&e<5;)Pe(ctrlInput),Ie-=ts,ze+=ts,e++;if(e===5&&(Ie=0),De(t),ue-=t,I){I.t=Math.min(1,I.t+t/is);let e=I.t,n=I.easeIn?e*e*(3-2*e):1-(1-e)*(1-e);F=(I.from+I.delta*n)%24;let r=I.t>=1;d.setHour(F,r||ue<=0),ue<=0&&(ue=.25),r&&(I=null)}else pe&&(F=(F+t*ns)%24),ue<=0&&(d.setHour(F),ue=.5)}else R===`menu`&&(h.step(ts,as),T.step(ts,P,le()),P+=ts,V.step(C),h.afterStep(ts),je(!1));performance.now();for(let e of l.props){if(e.body.isSleeping())continue;let t=e.body.translation(),n=e.body.rotation();Ue.compose(qe.set(t.x,t.y,t.z),Ge.set(n.x,n.y,n.z,n.w),Ye),e.mesh.setMatrixAt(e.index,Ue),e.mesh.instanceMatrix.needsUpdate=!0}let{indL:n,indR:a}=h.updateVisual(R===`drive`?Ie/ts:1,t,Re);te.update(P),T.setNight(d.nightFactor),o.setNight(d.nightFactor),T.render(R===`drive`?Ie/ts:1,r.position),ne.render(R===`drive`?Ie/ts:1),j.frame(Re),O.update(t,Re,r.position,d.nightFactor),Math.abs(d.overcast-O.overcast)>.01&&(d.overcast=O.overcast,R!==`drive`&&d.setHour(F,!1)),h.surfaceGrip=O.grip,T.paceScale=1-.15*O.wet;let s=n||a;(h.indicator!==0||h.hazard)&&s!==Be&&R===`drive`&&_.tick(),Be=s,h.indicator===0?Ve=0:(Ve=Math.max(Ve,Math.abs(h.steer)),Ve>.45&&Math.abs(h.steer)<.05&&(h.indicator=0,Ve=0)),h.lightsOn=de??d.nightFactor>.45,h.model.setLights({head:h.lightsOn||b.flashHeld,high:b.flashHeld&&R===`drive`,brake:h.brake>.05,reverse:h.gear===-1,indL:n,indR:a,night:d.nightFactor}),h.model.driver.visible=!x.interior,h.model.setInterior(x.interior),performance.now();let c=g.update(t);if(g.setSmokeColor(d.nightFactor),R===`drive`){b.releaseLook(t),_.update({rpm:h.rpm,throttle:h.throttle,boost:Math.max(0,h.boost)/gn.MAX_BOOST,speed:Math.abs(h.speed),slip:Math.max(0,(c-2.4)/4),horn:b.hornHeld,interior:x.interior,rain:O.rain}),_.pump(j.refueling);let e=h.forward;Oe.update(t,F),y.update(t,h,{hour:F,indL:n,indR:a,career:j,cruise:z.on?z.target*3.6:null,radar:D.cameraAhead(h.position.x,h.position.z,e.x,e.z),rain:O.rain}),M.update(t,F),Math.floor(Re*20)!==Math.floor((Re-t)*20)&&h.model.drawCluster(h.rpm,h.kmh,h.gearLabel,h.boostGauge,h.fuel)}performance.now(),x.update(t,onFoot.active?{position:onFoot.pos,quaternion:onFoot.quat,speed:onFoot.speed,gear:1,boost:0,throttle:0,curRot:onFoot.quat,uprightness:1}:h,b.look),d.follow(onFoot.active?onFoot.pos:h.position),r.updateMatrixWorld(),l.trees.update(r),i.render();let u=R===`drive`&&x.interior;S.render(h,u,u&&h.gear===-1)};requestAnimationFrame(Xe),ve()}ss();
