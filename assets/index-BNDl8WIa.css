@@ -869,3 +869,52 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+
+
+/* ==================== ON-FOOT TOUCH JOYSTICK ==================== */
+.mt-joystick {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(56, 189, 248, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+.mt-joystick[hidden] {
+  display: none !important;
+}
+.mt-joystick.active {
+  border-color: #38bdf8;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.65);
+}
+.mt-joy-knob {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #38bdf8, #0284c7);
+  border: 2px solid #e0f2fe;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  transition: transform 25ms linear;
+}
+.mt-joy-hint {
+  position: absolute;
+  bottom: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: rgba(224, 242, 254, 0.75);
+  pointer-events: none;
+}
+.mt-btn.sprint-on {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.7) !important;
+}
