@@ -918,3 +918,61 @@
   border-color: #fbbf24 !important;
   box-shadow: 0 0 18px rgba(251, 191, 36, 0.7) !important;
 }
+
+
+/* ==================== 2-PLAYER SPLIT SCREEN OVERLAY ==================== */
+.split-screen-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+.split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, rgba(56, 189, 248, 0.9), rgba(245, 158, 11, 0.9));
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+}
+.split-badge {
+  position: absolute;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(10, 16, 28, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(56, 189, 248, 0.6);
+  color: #f8fafc;
+  font-family: 'Oxanium', 'Inter', sans-serif;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+.split-p1 {
+  left: calc(25% - 85px);
+  border-color: rgba(56, 189, 248, 0.75);
+}
+.split-p2 {
+  left: calc(75% - 85px);
+  border-color: rgba(245, 158, 11, 0.75);
+}
+.split-badge b {
+  font-size: 12px;
+  letter-spacing: 0.6px;
+}
+.split-p1 b { color: #38bdf8; }
+.split-p2 b { color: #fbbf24; }
+.split-badge small {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+.split-badge span {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
