@@ -954,11 +954,11 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 .split-p1 {
-  left: calc(25% - 85px);
+  right: calc(50% + 14px);
   border-color: rgba(56, 189, 248, 0.75);
 }
 .split-p2 {
-  left: calc(75% - 85px);
+  left: calc(50% + 14px);
   border-color: rgba(245, 158, 11, 0.75);
 }
 .split-badge b {

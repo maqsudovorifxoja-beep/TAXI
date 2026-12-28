@@ -1776,7 +1776,7 @@ var TwoPlayerMode = {
     this.camCtrl2.mode = 'chase';
 
     this.active = true;
-    this.ensureOverlay().hidden = false;
+    this.ensureOverlay().hidden = false; let hu = document.getElementById('headunit'); if (hu) hu.style.display = 'none';
     if (typeof Z === 'function') Z('👥 2-O‘YINCHI REJIMI YOQILDI! Chap: W A S D · O‘ng: ↑ ↓ ← →', 4200);
   },
   disable() {
@@ -1797,7 +1797,7 @@ var TwoPlayerMode = {
       this.cam1.aspect = innerWidth / innerHeight;
       this.cam1.updateProjectionMatrix();
     }
-    if (this.overlayEl) this.overlayEl.hidden = true;
+    if (this.overlayEl) this.overlayEl.hidden = true; let hu = document.getElementById('headunit'); if (hu) hu.style.display = '';
   },
   stepPhysics(dt, inputCtrl) {
     if (!this.active || !this.car2) return;
@@ -1811,7 +1811,7 @@ var TwoPlayerMode = {
   updateVisualAndCam(dt, p1Car, nightFactor, reTime) {
     if (!this.active || !this.car2) return;
     this.car2.updateVisual(1, dt, reTime);
-    this.car2.setLights({
+    this.car2.model.setLights({
       head: nightFactor > 0.25,
       high: false,
       brake: this.car2.brake > 0.05,
