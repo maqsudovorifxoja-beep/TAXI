@@ -34,7 +34,9 @@
   </div>
   <script>
     (function(){
-      var forceLandscape = function() {
+      var ov = document.getElementById('rotate-landscape-overlay');
+      var forceLandscape = function(fromBtn) {
+        var didLock = false;
         try {
           var el = document.documentElement;
           if (el.requestFullscreen) el.requestFullscreen().catch(function(){});
@@ -42,20 +44,47 @@
         } catch(e) {}
         try {
           if (screen.orientation && screen.orientation.lock) {
-            screen.orientation.lock('landscape').catch(function(){});
+            screen.orientation.lock('landscape').then(function(){
+              didLock = true;
+              if (ov) ov.classList.add('dismissed');
+            }).catch(function(){
+              if (fromBtn && ov) {
+                ov.classList.add('dismissed');
+                var t = document.getElementById('toasts');
+                if (t) {
+                  var d = document.createElement('div');
+                  d.className = 'toast accent';
+                  d.textContent = '📱 Telefoningizni yonbosh (gorizontal) aylantiring!';
+                  t.appendChild(d);
+                  setTimeout(function(){ d.remove(); }, 4000);
+                }
+              }
+            });
+            return;
           }
         } catch(e) {}
+        // iOS Safari / browsers without screen.orientation.lock
+        if (fromBtn && ov) {
+          ov.classList.add('dismissed');
+          var t = document.getElementById('toasts');
+          if (t) {
+            var d = document.createElement('div');
+            d.className = 'toast accent';
+            d.textContent = '📱 iPhone’da «Orientation Lock»ni o‘chirib, telefonni yonbosh aylantiring!';
+            t.appendChild(d);
+            setTimeout(function(){ d.remove(); }, 4500);
+          }
+        }
       };
       var btn = document.getElementById('btn-force-landscape');
       var skip = document.getElementById('btn-skip-landscape');
-      var ov = document.getElementById('rotate-landscape-overlay');
-      if (btn) btn.addEventListener('click', function() { forceLandscape(); });
+      if (btn) btn.addEventListener('click', function() { forceLandscape(true); });
       if (skip && ov) skip.addEventListener('click', function() { ov.classList.add('dismissed'); });
       // Auto-attempt landscape lock on first mobile touch
       var isMob = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
       if (isMob) {
         var once = function() {
-          forceLandscape();
+          forceLandscape(false);
           window.removeEventListener('pointerdown', once);
         };
         window.addEventListener('pointerdown', once, { passive: true });
