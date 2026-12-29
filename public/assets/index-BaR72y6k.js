@@ -1305,6 +1305,8 @@ var PlayerHome = {
   cooldown: 0,
   promptEl: null,
   initialized: false,
+  garDoorOpen: 0,
+  houseDoorOpen: 0,
   init(scene, net) {
     if (this.initialized) return;
     this.initialized = true;
@@ -1316,11 +1318,11 @@ var PlayerHome = {
       let s = r.length * 0.16 + (o % 2 ? 1 : -1) * Math.ceil(o / 2) * 8;
       if (s < 35 || s > r.length - 35 || er(net.nodes, r, s, 16)) continue;
       let { p, normal } = K(r, s);
-      let dist = r.spec.width / 2 + Wn + 8.5;
+      let dist = r.spec.width / 2 + Wn + 9.5;
       let wx = p.x + normal.x * dist;
       let wz = p.y + normal.y * dist;
       let yaw = Math.atan2(-normal.x, -normal.y);
-      let shopClash = typeof ShopsManager !== 'undefined' && ShopsManager.shops.some(sh => Math.hypot(sh.x - wx, sh.z - wz) < 34);
+      let shopClash = typeof ShopsManager !== 'undefined' && ShopsManager.shops.some(sh => Math.hypot(sh.x - wx, sh.z - wz) < 36);
       if (net.edgeDistance(wx, wz) > 6.5 && !shopClash) {
         placed = { x: wx, z: wz, yaw };
         break;
@@ -1334,132 +1336,212 @@ var PlayerHome = {
 
     let mWall = new d({ color: 0xf8fafc, roughness: 0.65 });
     let mTrim = new d({ color: 0x1e293b, roughness: 0.45, metalness: 0.25 });
-    let mFloor = new d({ color: 0xe2e8f0, roughness: 0.5 });
-    let mWood = new d({ color: 0x92400e, roughness: 0.6 });
+    let mFloor = new d({ color: 0xe2d5c3, roughness: 0.55 });
+    let mRug = new d({ color: 0x991b1b, roughness: 0.85 });
+    let mWood = new d({ color: 0x78350f, roughness: 0.6 });
     let mBed = new d({ color: 0xf59e0b, roughness: 0.7 });
     let mWhite = new d({ color: 0xffffff, roughness: 0.5 });
     let mGlass = new s({ color: 0x38bdf8, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.28, side: 2 });
     let mAmber = new d({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.5, roughness: 0.2 });
     let mCyan = new d({ color: 0x0ea5e9, emissive: 0x0ea5e9, emissiveIntensity: 1.4, roughness: 0.2 });
+    let mGreen = new d({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.3, roughness: 0.2 });
     let mGarFloor = new d({ color: 0x334155, roughness: 0.55 });
+    let mGarDoor = new d({ color: 0x475569, roughness: 0.35, metalness: 0.55 });
 
-    // === HOUSE WING (center x = -3.5) ===
-    let hx = -3.5;
-    let hFloor = new x(new ae(10.6, 0.16, 8.6), mFloor);
+    // === HOUSE WING (center x = -4.2, 13m x 10m) ===
+    let hx = -4.2;
+    let hFloor = new x(new ae(13.2, 0.16, 10.2), mFloor);
     hFloor.position.set(hx, 0.08, 0);
     hFloor.receiveShadow = true;
     grp.add(hFloor);
 
-    let hBack = new x(new ae(10.4, 4.6, 0.35), mWall);
-    hBack.position.set(hx, 2.3, -4.0);
-    let hLeft = new x(new ae(0.35, 4.6, 8.4), mWall);
-    hLeft.position.set(hx - 5.0, 2.3, 0);
-    let hRight = new x(new ae(0.35, 4.6, 8.4), mWall);
-    hRight.position.set(hx + 5.0, 2.3, 0);
-    let hRoof = new x(new ae(11.0, 0.45, 9.2), mTrim);
-    hRoof.position.set(hx, 4.75, 0);
-    grp.add(hBack, hLeft, hRight, hRoof);
+    let rug = new x(new ae(4.6, 0.03, 3.6), mRug);
+    rug.position.set(hx + 0.3, 0.17, -0.5);
+    grp.add(rug);
 
-    // Front glass & open doorway
-    let gL = new x(new ae(3.0, 3.8, 0.1), mGlass);
-    gL.position.set(hx - 3.4, 2.0, 4.05);
-    let gR = new x(new ae(3.0, 3.8, 0.1), mGlass);
-    gR.position.set(hx + 3.4, 2.0, 4.05);
-    let hHdr = new x(new ae(4.0, 0.85, 0.25), mTrim);
-    hHdr.position.set(hx, 4.1, 4.05);
-    let hNeon = new x(new ae(3.8, 0.09, 0.12), mAmber);
-    hNeon.position.set(hx, 3.65, 4.12);
+    let hBack = new x(new ae(13.0, 4.8, 0.35), mWall);
+    hBack.position.set(hx, 2.4, -4.9);
+    let hLeft = new x(new ae(0.35, 4.8, 10.0), mWall);
+    hLeft.position.set(hx - 6.4, 2.4, 0);
+    // Divider wall between house and garage with an open interior doorway
+    let hDivBack = new x(new ae(0.35, 4.8, 4.2), mWall);
+    hDivBack.position.set(hx + 6.4, 2.4, -2.9);
+    let hDivFront = new x(new ae(0.35, 4.8, 3.2), mWall);
+    hDivFront.position.set(hx + 6.4, 2.4, 3.4);
+    let hDivTop = new x(new ae(0.35, 1.5, 2.6), mWall);
+    hDivTop.position.set(hx + 6.4, 4.05, 0.5);
+    let hRoof = new x(new ae(13.6, 0.45, 10.6), mTrim);
+    hRoof.position.set(hx, 4.95, 0);
+    grp.add(hBack, hLeft, hDivBack, hDivFront, hDivTop, hRoof);
+
+    // Front glass & hinged House Door (pivoted at x = hx - 1.2, z = 4.95)
+    let gL = new x(new ae(5.2, 3.9, 0.12), mGlass);
+    gL.position.set(hx - 3.8, 2.1, 4.95);
+    let gR = new x(new ae(5.2, 3.9, 0.12), mGlass);
+    gR.position.set(hx + 3.8, 2.1, 4.95);
+    let hHdr = new x(new ae(2.6, 0.9, 0.28), mTrim);
+    hHdr.position.set(hx, 4.3, 4.95);
+    let hNeon = new x(new ae(2.4, 0.08, 0.12), mAmber);
+    hNeon.position.set(hx, 3.8, 5.04);
     grp.add(gL, gR, hHdr, hNeon);
 
+    // Hinged Front House Door
+    let houseDoorPivot = new m();
+    houseDoorPivot.position.set(hx - 1.15, 0.16, 4.95);
+    let houseDoorMesh = new x(new ae(2.25, 3.55, 0.1), mWood);
+    houseDoorMesh.position.set(1.12, 1.78, 0);
+    let doorHandle = new x(new ae(0.08, 0.28, 0.16), mAmber);
+    doorHandle.position.set(1.98, 1.55, 0.06);
+    houseDoorPivot.add(houseDoorMesh, doorHandle);
+    grp.add(houseDoorPivot);
+
     // House Signboard
-    let hSignTex = ShopsManager.makeSignTexture('🏠 MENING UYIM', '#f59e0b');
-    let hSign = new x(new w(8.2, 1.9), new C({ map: hSignTex, toneMapped: false }));
-    hSign.position.set(hx, 5.95, 4.15);
-    let hSignBack = new x(new ae(8.4, 2.1, 0.3), mTrim);
-    hSignBack.position.set(hx, 5.95, 3.96);
+    let hSignTex = ShopsManager.makeSignTexture('🏠 MENING UYIM · YASHASH', '#f59e0b');
+    let hSign = new x(new w(9.4, 1.9), new C({ map: hSignTex, toneMapped: false }));
+    hSign.position.set(hx, 6.15, 5.05);
+    let hSignBack = new x(new ae(9.6, 2.1, 0.3), mTrim);
+    hSignBack.position.set(hx, 6.15, 4.86);
     grp.add(hSignBack, hSign);
 
-    // Bed (Yotoq)
-    let bedFrame = new x(new ae(2.4, 0.38, 2.6), mWood);
-    bedFrame.position.set(hx - 2.9, 0.35, -2.0);
-    let mattress = new x(new ae(2.2, 0.26, 2.4), mWhite);
-    mattress.position.set(hx - 2.9, 0.64, -2.0);
-    let blanket = new x(new ae(2.22, 0.28, 1.55), mBed);
-    blanket.position.set(hx - 2.9, 0.66, -1.55);
-    let pillow1 = new x(new ae(0.85, 0.16, 0.48), mWhite);
-    pillow1.position.set(hx - 3.4, 0.82, -2.9);
-    let pillow2 = new x(new ae(0.85, 0.16, 0.48), mWhite);
-    pillow2.position.set(hx - 2.4, 0.82, -2.9);
-    grp.add(bedFrame, mattress, blanket, pillow1, pillow2);
+    // 1) Bedroom corner (Bed + Nightstand + Lamp)
+    let bedX = hx - 4.0, bedZ = -2.6;
+    let bedFrame = new x(new ae(2.5, 0.38, 2.8), mWood);
+    bedFrame.position.set(bedX, 0.35, bedZ);
+    let mattress = new x(new ae(2.3, 0.26, 2.6), mWhite);
+    mattress.position.set(bedX, 0.64, bedZ);
+    let blanket = new x(new ae(2.32, 0.28, 1.65), mBed);
+    blanket.position.set(bedX, 0.66, bedZ + 0.45);
+    let pillow1 = new x(new ae(0.85, 0.16, 0.5), mWhite);
+    pillow1.position.set(bedX - 0.55, 0.82, bedZ - 0.9);
+    let pillow2 = new x(new ae(0.85, 0.16, 0.5), mWhite);
+    pillow2.position.set(bedX + 0.55, 0.82, bedZ - 0.9);
+    let lamp = new x(new ae(0.32, 0.5, 0.32), mAmber);
+    lamp.position.set(bedX + 1.6, 0.85, bedZ - 1.1);
+    let bedPad = new x(new ie(0.85, 0.08, 8, 24), mAmber);
+    bedPad.rotation.x = Math.PI / 2;
+    bedPad.position.set(bedX, 0.2, bedZ + 1.9);
+    grp.add(bedFrame, mattress, blanket, pillow1, pillow2, lamp, bedPad);
 
-    // Sofa + Table + TV
-    let sofa = new x(new ae(3.2, 0.75, 1.1), mTrim);
-    sofa.position.set(hx + 2.4, 0.52, -2.5);
-    let tv = new x(new ae(2.2, 1.25, 0.12), new d({ color: 0x0f172a, emissive: 0x1e293b, emissiveIntensity: 0.7 }));
-    tv.position.set(hx + 2.4, 2.0, -3.75);
-    grp.add(sofa, tv);
+    // 2) Living Room (Sofa + Coffee Table + TV)
+    let sofa = new x(new ae(3.4, 0.78, 1.15), mTrim);
+    sofa.position.set(hx + 0.2, 0.54, -1.6);
+    let table = new x(new ae(1.5, 0.42, 0.85), mWood);
+    table.position.set(hx + 0.2, 0.36, -3.1);
+    let tv = new x(new ae(2.6, 1.45, 0.12), new d({ color: 0x0f172a, emissive: 0x1e3a8a, emissiveIntensity: 0.8 }));
+    tv.position.set(hx + 0.2, 2.2, -4.65);
+    grp.add(sofa, table, tv);
 
-    // House doorway pad & warm light
-    let homePad = new x(new ie(1.15, 0.12, 8, 28), mAmber);
-    homePad.rotation.x = Math.PI / 2;
-    homePad.position.set(hx, 0.2, 2.5);
-    let homeLight = new te(0xffe4b5, 2.8, 15, 1.4);
-    homeLight.position.set(hx, 4.1, 0);
-    grp.add(homePad, homeLight);
+    // 3) Kitchen corner (Counter + Fridge + Dining Table)
+    let kitX = hx + 4.3, kitZ = -3.6;
+    let counter = new x(new ae(3.2, 1.0, 0.95), mWhite);
+    counter.position.set(kitX - 0.4, 0.65, kitZ);
+    let fridge = new x(new ae(1.1, 2.35, 1.0), new d({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.6 }));
+    fridge.position.set(kitX + 1.35, 1.32, kitZ);
+    let kitPad = new x(new ie(0.85, 0.08, 8, 24), mGreen);
+    kitPad.rotation.x = Math.PI / 2;
+    kitPad.position.set(kitX, 0.2, kitZ + 1.3);
+    grp.add(counter, fridge, kitPad);
 
-    // === GARAGE WING (center x = +6.2) ===
-    let gx = 6.2;
-    let gFloor = new x(new ae(8.2, 0.16, 8.6), mGarFloor);
+    // 4) Wardrobe corner (Shkaf)
+    let wardX = hx - 4.8, wardZ = 2.1;
+    let wardrobe = new x(new ae(1.1, 2.5, 2.2), mWood);
+    wardrobe.position.set(wardX - 0.6, 1.4, wardZ);
+    let wardPad = new x(new ie(0.85, 0.08, 8, 24), mCyan);
+    wardPad.rotation.x = Math.PI / 2;
+    wardPad.position.set(wardX + 0.8, 0.2, wardZ);
+    grp.add(wardrobe, wardPad);
+
+    let homeLight = new te(0xffe4b5, 3.0, 18, 1.3);
+    homeLight.position.set(hx, 4.2, -0.5);
+    grp.add(homeLight);
+
+    // === GARAGE WING (center x = +7.0, 9m x 10m) ===
+    let gx = 7.0;
+    let gFloor = new x(new ae(9.2, 0.16, 10.2), mGarFloor);
     gFloor.position.set(gx, 0.08, 0);
     gFloor.receiveShadow = true;
-    let gBack = new x(new ae(8.0, 4.2, 0.35), mWall);
-    gBack.position.set(gx, 2.1, -4.0);
-    let gRight = new x(new ae(0.35, 4.2, 8.4), mWall);
-    gRight.position.set(gx + 3.9, 2.1, 0);
-    let gRoof = new x(new ae(8.4, 0.4, 9.0), mTrim);
-    gRoof.position.set(gx, 4.35, 0);
-    let gHdr = new x(new ae(7.6, 0.75, 0.25), mTrim);
-    gHdr.position.set(gx, 3.85, 4.05);
-    let gNeon = new x(new ae(6.8, 0.1, 0.12), mCyan);
-    gNeon.position.set(gx, 3.45, 4.12);
-    grp.add(gFloor, gBack, gRight, gRoof, gHdr, gNeon);
+    let gBack = new x(new ae(9.0, 4.4, 0.35), mWall);
+    gBack.position.set(gx, 2.2, -4.9);
+    let gRight = new x(new ae(0.35, 4.4, 10.0), mWall);
+    gRight.position.set(gx + 4.4, 2.2, 0);
+    let gRoof = new x(new ae(9.4, 0.42, 10.6), mTrim);
+    gRoof.position.set(gx, 4.55, 0);
+    // Garage door frame pillars + header
+    let gPilL = new x(new ae(0.8, 4.2, 0.35), mTrim);
+    gPilL.position.set(gx - 3.9, 2.1, 4.95);
+    let gPilR = new x(new ae(0.8, 4.2, 0.35), mTrim);
+    gPilR.position.set(gx + 3.9, 2.1, 4.95);
+    let gHdr = new x(new ae(8.6, 0.9, 0.35), mTrim);
+    gHdr.position.set(gx, 4.05, 4.95);
+    let gNeon = new x(new ae(7.2, 0.1, 0.12), mCyan);
+    gNeon.position.set(gx, 3.55, 5.1);
+    grp.add(gFloor, gBack, gRight, gRoof, gPilL, gPilR, gHdr, gNeon);
 
-    let gSignTex = ShopsManager.makeSignTexture('🚗 MENING GARAJIM', '#0ea5e9');
-    let gSign = new x(new w(7.2, 1.7), new C({ map: gSignTex, toneMapped: false }));
-    gSign.position.set(gx, 5.45, 4.15);
-    let gSignBack = new x(new ae(7.4, 1.9, 0.3), mTrim);
-    gSignBack.position.set(gx, 5.45, 3.96);
+    // Animated Roll-Up Garage Door!
+    let garDoorGrp = new m();
+    garDoorGrp.position.set(gx, 0.16, 4.95);
+    for (let sl = 0; sl < 6; sl++) {
+      let slat = new x(new ae(7.0, 0.52, 0.12), mGarDoor);
+      slat.position.set(0, 0.28 + sl * 0.56, 0);
+      garDoorGrp.add(slat);
+      let stripe = new x(new ae(6.9, 0.04, 0.14), mTrim);
+      stripe.position.set(0, 0.55 + sl * 0.56, 0);
+      garDoorGrp.add(stripe);
+    }
+    let gHandle = new x(new ae(0.8, 0.1, 0.18), mCyan);
+    gHandle.position.set(0, 0.35, 0.06);
+    garDoorGrp.add(gHandle);
+    grp.add(garDoorGrp);
+
+    // Garage Signboard
+    let gSignTex = ShopsManager.makeSignTexture('🚗 MENING GARAJIM · MASHINALAR', '#0ea5e9');
+    let gSign = new x(new w(8.0, 1.75), new C({ map: gSignTex, toneMapped: false }));
+    gSign.position.set(gx, 5.65, 5.05);
+    let gSignBack = new x(new ae(8.2, 1.95, 0.3), mTrim);
+    gSignBack.position.set(gx, 5.65, 4.86);
     grp.add(gSignBack, gSign);
 
-    let garPad = new x(new ie(1.35, 0.12, 8, 28), mCyan);
+    let garPad = new x(new ie(1.4, 0.12, 8, 28), mCyan);
     garPad.rotation.x = Math.PI / 2;
-    garPad.position.set(gx, 0.2, 0.8);
-    let garLight = new te(0xe2e8f0, 2.6, 14, 1.4);
-    garLight.position.set(gx, 3.8, 0);
+    garPad.position.set(gx, 0.2, 0.5);
+    let garLight = new te(0xe2e8f0, 2.8, 16, 1.4);
+    garLight.position.set(gx, 4.0, 0);
     grp.add(garPad, garLight);
 
-    // Colliders for back & outer walls (front doorways stay open!)
+    // Colliders for outer walls & divider (leaving front doors & interior passage open)
     let toW = (lx, lz) => {
       let c = Math.cos(placed.yaw), s = Math.sin(placed.yaw);
       return { x: placed.x + lx * c + lz * s, z: placed.z - lx * s + lz * c };
     };
-    let bW = toW(0.6, -4.0);
-    Be(bW.x, 2.2, bW.z, 9.5, 2.2, 0.25, placed.yaw);
-    let lW = toW(hx - 5.0, 0);
-    Be(lW.x, 2.2, lW.z, 0.25, 2.2, 4.2, placed.yaw);
-    let rW = toW(gx + 3.9, 0);
-    Be(rW.x, 2.2, rW.z, 0.25, 2.2, 4.2, placed.yaw);
-    let mW = toW(hx + 5.0, 0);
-    Be(mW.x, 2.2, mW.z, 0.25, 2.2, 4.2, placed.yaw);
+    let bW = toW(0.4, -4.9);
+    Be(bW.x, 2.2, bW.z, 11.2, 2.2, 0.25, placed.yaw);
+    let lW = toW(hx - 6.4, 0);
+    Be(lW.x, 2.2, lW.z, 0.25, 2.2, 5.0, placed.yaw);
+    let rW = toW(gx + 4.4, 0);
+    Be(rW.x, 2.2, rW.z, 0.25, 2.2, 5.0, placed.yaw);
+    let d1 = toW(hx + 6.4, -2.9);
+    Be(d1.x, 2.2, d1.z, 0.25, 2.2, 2.1, placed.yaw);
+    let d2 = toW(hx + 6.4, 3.4);
+    Be(d2.x, 2.2, d2.z, 0.25, 2.2, 1.6, placed.yaw);
 
     scene.add(grp);
-    let hWorld = toW(hx, 0);
-    let gWorld = toW(gx, 0);
+    let hDoorW = toW(hx, 5.0);
+    let bedW = toW(bedX, bedZ + 1.9);
+    let kitW = toW(kitX, kitZ + 1.3);
+    let wardW = toW(wardX + 0.8, wardZ);
+    let gBayW = toW(gx, 0.5);
+    let gDoorW = toW(gx, 5.0);
+
     this.home = {
       x: placed.x, z: placed.z, yaw: placed.yaw,
-      hx: hWorld.x, hz: hWorld.z,
-      gx: gWorld.x, gz: gWorld.z,
-      homePad, garPad, grp
+      hDoorX: hDoorW.x, hDoorZ: hDoorW.z,
+      bedX: bedW.x, bedZ: bedW.z,
+      kitX: kitW.x, kitZ: kitW.z,
+      wardX: wardW.x, wardZ: wardW.z,
+      gx: gBayW.x, gz: gBayW.z,
+      gDoorX: gDoorW.x, gDoorZ: gDoorW.z,
+      houseDoorPivot, garDoorGrp,
+      bedPad, kitPad, wardPad, garPad, grp
     };
   },
   ensurePromptEl() {
@@ -1477,130 +1559,105 @@ var PlayerHome = {
   },
   tryInteract() {
     if (!this.nearZone || !ShopsManager.ctx || ShopsManager.ctx.getState() !== 'drive') return false;
+    let ctx = ShopsManager.ctx;
     if (this.nearZone === 'garage') {
-      this.openGarageDirect();
-    } else {
-      this.openHomeModal();
+      this.cooldown = 3.5;
+      if (ctx.openGarage) ctx.openGarage();
+    } else if (this.nearZone === 'bed') {
+      this.cooldown = 3.5;
+      if (ctx.advanceTime) ctx.advanceTime(8);
+      ShopsManager.speedBoostTimer = Math.max(ShopsManager.speedBoostTimer, 180);
+      Z('😴 Yotoqda miriqib uxladingiz! (+8 soat · Energiya 100% tiklandi)', 3800);
+    } else if (this.nearZone === 'kitchen') {
+      this.cooldown = 2.5;
+      ShopsManager.speedBoostTimer = Math.max(ShopsManager.speedBoostTimer, 150);
+      Oo(ctx.career.profile, 3);
+      let rEl = document.getElementById('rating');
+      if (rEl) rEl.textContent = '⭐ ' + Do(ctx.career.profile).toFixed(2);
+      ctx.career.save();
+      Z('🍳 Uyda mazali ovqatlandingiz! (Bepul · Energiya va kayfiyat oshdi)', 3400);
+    } else if (this.nearZone === 'wardrobe') {
+      this.cooldown = 3.0;
+      let outfits = [
+        { name: 'Qora Klassik Kostyum', jacket: '#111827', pants: '#0f172a' },
+        { name: 'Oq VIP Pidjak', jacket: '#f8fafc', pants: '#1e293b' },
+        { name: 'Taksi Sariq Kurtka', jacket: '#eab308', pants: '#1e293b' },
+        { name: 'Sportivniy Qizil', jacket: '#dc2626', pants: '#18181b' },
+        { name: 'Oddiy Ko‘k Kurtka', jacket: '#1c385c', pants: '#181b20' }
+      ];
+      let idx = ((this._outIdx || 0) + 1) % outfits.length;
+      this._outIdx = idx;
+      let o = outfits[idx];
+      try { localStorage.setItem('taxi_outfit', JSON.stringify({ jacket: o.jacket, pants: o.pants })); } catch {}
+      if (ctx.onFoot.char) {
+        ctx.onFoot.char.mJacket.color.set(o.jacket);
+        ctx.onFoot.char.mPants.color.set(o.pants);
+      }
+      Z('👔 Kiyim almashtirildi: ' + o.name, 2600);
     }
     return true;
-  },
-  openGarageDirect() {
-    let ctx = ShopsManager.ctx;
-    if (!ctx || !ctx.openGarage) return;
-    this.cooldown = 4.0;
-    ctx.openGarage();
-  },
-  openHomeModal() {
-    let ctx = ShopsManager.ctx;
-    if (!ctx || ctx.getState() !== 'drive') return;
-    ctx.setState('paused');
-    MobileTouchControls.hide();
-    ctx.audio.suspend();
-    ctx.radio.pause();
-
-    let wrap = Q('div', 'shop-modal');
-    let head = Q('div', 'shop-modal-head');
-    head.innerHTML = '<div class="shop-bal">🏠 Shaxsiy Uy va Garaj · Balans: <b>' + Y(ctx.career.profile.money) + '</b></div>';
-    wrap.append(head);
-
-    let grid = Q('div', 'shop-items-grid');
-    let actions = [
-      {
-        title: '😴 Uxlash va Dam olish',
-        desc: '8 soat uxlash · Vaqt oldinga suriladi va energiya 100% tiklanadi',
-        btn: 'Uxlash (+8 soat)',
-        fn: () => {
-          if (ctx.advanceTime) ctx.advanceTime(8);
-          ShopsManager.speedBoostTimer = Math.max(ShopsManager.speedBoostTimer, 180);
-          Z('😴 Siz uyda miriqib dam oldingiz! (+8 soat · Energiya 100%)', 3800);
-          this.cooldown = 3.5;
-          Ra();
-        }
-      },
-      {
-        title: '🚗 Mening Garajim (Mashinalar)',
-        desc: 'Mashina almashtirish, rang, tonirovka va tuning',
-        btn: 'Garajni ochish',
-        fn: () => {
-          this.cooldown = 4.0;
-          Ra();
-          if (ctx.openGarage) ctx.openGarage();
-        }
-      },
-      {
-        title: '🔧 Bepul Uy Ta’miri va Yoqilg‘i',
-        desc: 'Garajda mashina kuzovini tuzatish va bakni to‘ldirish',
-        btn: 'Bepul tuzatish',
-        fn: () => {
-          ctx.career.fixBody();
-          ctx.career.fillTank();
-          Z('🔧 Uy garajida mashina 100% tuzatildi va bak to‘ldirildi!', 3200);
-        }
-      }
-    ];
-
-    for (let act of actions) {
-      let card = Q('div', 'shop-item-card');
-      let info = Q('div', 'shop-item-info');
-      info.append(Q('b', '', act.title), Q('small', '', act.desc));
-      let btn = Q('button', 'btn primary shop-buy-btn');
-      btn.type = 'button';
-      btn.textContent = act.btn;
-      btn.onclick = act.fn;
-      card.append(info, btn);
-      grid.append(card);
-    }
-    wrap.append(grid);
-
-    let foot = Q('div', 'shop-modal-foot');
-    let exitBtn = Q('button', 'btn ghost-btn');
-    exitBtn.type = 'button';
-    exitBtn.textContent = '🚪 Uydan chiqish';
-    exitBtn.onclick = () => { this.cooldown = 3.5; Ra(); };
-    foot.append(exitBtn);
-    wrap.append(foot);
-
-    La('🏠 MENING UYIM', wrap, () => {
-      this.cooldown = 3.5;
-      if (ctx.getState() === 'paused') {
-        ctx.setState('drive');
-        ctx.audio.resume();
-        ctx.radio.resume();
-        ctx.resetFrame();
-        MobileTouchControls.show();
-      }
-    });
   },
   update(dt, onFootObj, carObj) {
     if (this.cooldown > 0) this.cooldown -= dt;
     let prompt = this.ensurePromptEl();
     if (!this.home) { prompt.hidden = true; return; }
-    if (this.home.homePad) this.home.homePad.rotation.z += dt * 1.4;
-    if (this.home.garPad) this.home.garPad.rotation.z += dt * 1.4;
+    let h = this.home;
+    if (h.bedPad) h.bedPad.rotation.z += dt * 1.4;
+    if (h.kitPad) h.kitPad.rotation.z += dt * 1.4;
+    if (h.wardPad) h.wardPad.rotation.z += dt * 1.4;
+    if (h.garPad) h.garPad.rotation.z += dt * 1.4;
 
     let pos = onFootObj.active ? onFootObj.pos : carObj.position;
-    let dHome = Math.hypot(pos.x - this.home.hx, pos.z - this.home.hz);
-    let dGar = Math.hypot(pos.x - this.home.gx, pos.z - this.home.gz);
 
-    if (onFootObj.active && dHome < 3.6 && this.cooldown <= 0) {
-      this.nearZone = 'home';
-      this.cooldown = 4.0;
-      this.openHomeModal();
+    // Smoothly animate House front door when player is near!
+    let dHouseDoor = Math.hypot(onFootObj.pos.x - h.hDoorX, onFootObj.pos.z - h.hDoorZ);
+    let targetHouseDoor = (onFootObj.active && dHouseDoor < 6.0) ? 1 : 0;
+    this.houseDoorOpen += (targetHouseDoor - this.houseDoorOpen) * Math.min(1, dt * 6);
+    if (h.houseDoorPivot) h.houseDoorPivot.rotation.y = -this.houseDoorOpen * (Math.PI * 0.52);
+
+    // Smoothly animate Garage roll-up door when car OR player is near!
+    let dGarDoor = Math.hypot(pos.x - h.gDoorX, pos.z - h.gDoorZ);
+    let dGarBay = Math.hypot(pos.x - h.gx, pos.z - h.gz);
+    let targetGarDoor = (dGarDoor < 13.0 || dGarBay < 8.0) ? 1 : 0;
+    this.garDoorOpen += (targetGarDoor - this.garDoorOpen) * Math.min(1, dt * 5);
+    if (h.garDoorGrp) {
+      h.garDoorGrp.position.y = 0.16 + this.garDoorOpen * 3.15;
+      h.garDoorGrp.scale.y = Math.max(0.08, 1 - this.garDoorOpen * 0.88);
+    }
+
+    if (dGarBay < 4.8) {
+      this.nearZone = 'garage';
+      prompt.hidden = false;
+      prompt.textContent = '🚗 Mening Garajim · Mashinalar / Tuning [G]';
       return;
     }
 
-    if (dGar < 6.5) {
-      this.nearZone = 'garage';
-      prompt.hidden = false;
-      prompt.textContent = '🚗 Mening Garajim · Garajni ochish [G]';
-    } else if (onFootObj.active && dHome < 10.5) {
-      this.nearZone = 'home';
-      prompt.hidden = false;
-      prompt.textContent = '🏠 Mening Uyim · Uxlash va Garaj [G]';
-    } else {
-      this.nearZone = null;
-      prompt.hidden = true;
+    if (onFootObj.active) {
+      let dBed = Math.hypot(onFootObj.pos.x - h.bedX, onFootObj.pos.z - h.bedZ);
+      let dKit = Math.hypot(onFootObj.pos.x - h.kitX, onFootObj.pos.z - h.kitZ);
+      let dWard = Math.hypot(onFootObj.pos.x - h.wardX, onFootObj.pos.z - h.wardZ);
+      if (dBed < 2.8) {
+        this.nearZone = 'bed';
+        prompt.hidden = false;
+        prompt.textContent = '😴 Yotoq · Uxlash (+8 soat) [G]';
+        return;
+      }
+      if (dKit < 2.8) {
+        this.nearZone = 'kitchen';
+        prompt.hidden = false;
+        prompt.textContent = '🍳 Oshxona · Ovqatlanish (Bepul) [G]';
+        return;
+      }
+      if (dWard < 2.8) {
+        this.nearZone = 'wardrobe';
+        prompt.hidden = false;
+        prompt.textContent = '👔 Shkaf · Kiyim almashtirish [G]';
+        return;
+      }
     }
+
+    this.nearZone = null;
+    prompt.hidden = true;
   }
 };
 var ShopsManager = {
